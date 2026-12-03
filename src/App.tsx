@@ -1,9 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Calendar, Users } from 'lucide-react';
-import type { PlayDateFilter, SportId, SquadSettings, UserLocation, Venue } from './core/types';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ExternalLink, Calendar, Users, CreditCard } from 'lucide-react';
+import type {
+  LangCode,
+  PlayDateFilter,
+  SportId,
+  SquadSettings,
+  UserLocation,
+  Venue
+} from './core/types';
 import { WARSAW_VENUES } from './core/venuesData';
 import { fetchLiveOsmVenuesNear } from './core/liveOsmLoader';
-import { PRESET_STREETS, calculatePrice, calculateTravel } from './core/geoEngine';
+import { PRESET_STREETS, calculateTravel } from './core/geoEngine';
+import {
+  evaluateCardPricing,
+  hasEquipmentRental,
+  isEnglishFriendlyVenue,
+  isVenueCardAccepted
+} from './core/cardValidator';
+import { BENEFIT_CARD_META, UI_TEXT } from './core/i18n';
 import {
   TIME_OF_DAY_OPTIONS,
   evaluateVenueAvailability,
@@ -15,16 +29,21 @@ import { SpatialMap3D } from './components/SpatialMap3D';
 import { VenueFeedList } from './components/VenueFeedAndSheet';
 
 export const App: React.FC = () => {
+  const [lang, setLang] = useState<LangCode>('pl');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [activeSport, setActiveSport] = useState<SportId>('kosz');
-  const [userOrigin, setUserOrigin] = useState<UserLocation>(PRESET_STREETS[1]); // Marszałkowska 104
+  const [userOrigin, setUserOrigin] = useState<UserLocation>(PRESET_STREETS[1]); // Warszawa · Marszałkowska 104
   const [playDate, setPlayDate] = useState<PlayDateFilter>(() => getDefaultWeekendPlayDate());
   const [squad, setSquad] = useState<SquadSettings>({
     players: 6,
     sportCards: 3,
+    activeCard: 'multisport_plus',
+    onlyCardAccepted: false,
     winterIndoorOnly: true,
     maxRadiusKm: null,
-    sosOnly: false
+    sosOnly: false,
+    equipmentRentalOnly: false,
+    englishFriendlyOnly: false
   });
 
   // Start with no pre-opened card so map and feed open 100% clean & unobstructed
@@ -38,6 +57,9 @@ export const App: React.FC = () => {
 
   const [bookingModal, setBookingModal] = useState<{ venue: Venue; slot?: string } | null>(null);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
+  const inquiryRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const t = UI_TEXT[lang];
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -47,7 +69,11 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-sport', activeSport);
   }, [activeSport]);
 
-  // Silently enrich local coverage per discipline (schools, OSiRs, gyms, boxing clubs across PL)
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Silently enrich local coverage per discipline & active Top 20 city via OpenStreetMap Overpass
   useEffect(() => {
     let cancelled = false;
     fetchLiveOsmVenuesNear(userOrigin.lat, userOrigin.lng, activeSport, WARSAW_VENUES)
@@ -74,34 +100,52 @@ export const App: React.FC = () => {
     [liveOsmVenues]
   );
 
+  // Metro cap keeps regional views crisp (<= 35 km shows active metro cluster & neighbors like Trójmiasto/GZM)
+  const effectiveMaxKm = squad.maxRadiusKm ?? 35;
+
   const hiddenOutdoorCount = useMemo(() => {
     if (!squad.winterIndoorOnly) return 0;
     return allCombinedVenues.filter((v) => {
       if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
-      if (squad.maxRadiusKm !== null && calculateTravel(userOrigin, v).distanceKm > squad.maxRadiusKm) {
-        return false;
-      }
+      if (calculateTravel(userOrigin, v).distanceKm > effectiveMaxKm) return false;
       return !v.indoor;
     }).length;
-  }, [allCombinedVenues, activeSport, squad.winterIndoorOnly, squad.maxRadiusKm, userOrigin]);
+  }, [allCombinedVenues, activeSport, squad.winterIndoorOnly, effectiveMaxKm, userOrigin]);
+
+  const hiddenByCardCount = useMemo(() => {
+    if (!squad.onlyCardAccepted || squad.activeCard === 'none') return 0;
+    return allCombinedVenues.filter((v) => {
+      if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
+      if (squad.winterIndoorOnly && !v.indoor) return false;
+      if (calculateTravel(userOrigin, v).distanceKm > effectiveMaxKm) return false;
+      if (playDate.onlyOpen && !evaluateVenueAvailability(v, playDate, lang).isOpen) return false;
+      if (squad.equipmentRentalOnly && !hasEquipmentRental(v)) return false;
+      if (squad.englishFriendlyOnly && !isEnglishFriendlyVenue(v)) return false;
+      return !isVenueCardAccepted(v, squad.activeCard);
+    }).length;
+  }, [allCombinedVenues, activeSport, squad, effectiveMaxKm, userOrigin, playDate, lang]);
 
   const filteredVenues = useMemo(() => {
     return allCombinedVenues
       .filter((v) => {
         if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
         if (squad.winterIndoorOnly && !v.indoor) return false;
-        if (squad.maxRadiusKm !== null) {
-          const dist = calculateTravel(userOrigin, v).distanceKm;
-          if (dist > squad.maxRadiusKm) return false;
-        }
-        if (playDate.onlyOpen && !evaluateVenueAvailability(v, playDate).isOpen) {
+        if (calculateTravel(userOrigin, v).distanceKm > effectiveMaxKm) return false;
+        if (playDate.onlyOpen && !evaluateVenueAvailability(v, playDate, lang).isOpen) return false;
+        if (
+          squad.onlyCardAccepted &&
+          squad.activeCard !== 'none' &&
+          !isVenueCardAccepted(v, squad.activeCard)
+        ) {
           return false;
         }
+        if (squad.equipmentRentalOnly && !hasEquipmentRental(v)) return false;
+        if (squad.englishFriendlyOnly && !isEnglishFriendlyVenue(v)) return false;
         return true;
       })
       .sort((a, b) => {
-        const aOpen = evaluateVenueAvailability(a, playDate).isOpen ? 0 : 1;
-        const bOpen = evaluateVenueAvailability(b, playDate).isOpen ? 0 : 1;
+        const aOpen = evaluateVenueAvailability(a, playDate, lang).isOpen ? 0 : 1;
+        const bOpen = evaluateVenueAvailability(b, playDate, lang).isOpen ? 0 : 1;
         if (aOpen !== bOpen) return aOpen - bOpen;
 
         const aOsm = a.id.startsWith('osm-') ? 1 : 0;
@@ -116,7 +160,7 @@ export const App: React.FC = () => {
 
         return calculateTravel(userOrigin, a).carMinutes - calculateTravel(userOrigin, b).carMinutes;
       });
-  }, [allCombinedVenues, activeSport, squad, userOrigin, playDate]);
+  }, [allCombinedVenues, activeSport, squad, effectiveMaxKm, userOrigin, playDate, lang]);
 
   const selectedVenue = useMemo(
     () => (selectedVenueId ? filteredVenues.find((v) => v.id === selectedVenueId) || null : null),
@@ -133,27 +177,59 @@ export const App: React.FC = () => {
     setFocusTrigger((n) => n + 1);
   };
 
+  const timeOpt = TIME_OF_DAY_OPTIONS.find((opt) => opt.id === playDate.timeOfDay);
   const periodLabel =
-    TIME_OF_DAY_OPTIONS.find((t) => t.id === playDate.timeOfDay)?.rangeLabel || 'Popołudnie';
+    lang === 'en'
+      ? timeOpt?.rangeLabelEn || 'Afternoon'
+      : timeOpt?.rangeLabel || 'Popołudnie';
+
+  const modalPrice = bookingModal ? evaluateCardPricing(bookingModal.venue, squad, lang) : null;
+  const activeCardLabel =
+    lang === 'en'
+      ? BENEFIT_CARD_META[squad.activeCard].shortEn
+      : BENEFIT_CARD_META[squad.activeCard].shortPl;
+
+  const buildInquiryText = (venue: Venue, slot?: string) => {
+    const dayPl = formatFullDayName(playDate.dateIso, 'pl');
+    const slotPl = slot ? `ok. godz. ${slot}` : timeOpt?.rangeLabel || 'Popołudnie';
+    const plLine = `Dzień dobry, czy w obiekcie ${venue.name} jest wolny termin (${dayPl}, ${slotPl}) dla ${squad.players} os.?${
+      squad.activeCard !== 'none' && squad.sportCards > 0
+        ? ` (${squad.sportCards} os. z kartą ${BENEFIT_CARD_META[squad.activeCard].shortPl})`
+        : ''
+    }`;
+    if (lang === 'en') {
+      return `${plLine}\n---\nEN: Hi! Do you have availability on ${formatFullDayName(
+        playDate.dateIso,
+        'en'
+      )} (${slot || timeOpt?.rangeLabelEn}) for ${squad.players} people?`;
+    }
+    return plLine;
+  };
 
   return (
     <div className="app-root">
       <TopOmnibar
+        lang={lang}
+        onChangeLang={setLang}
         activeSport={activeSport}
         onSelectSport={handleSelectSport}
         userOrigin={userOrigin}
-        onChangeOrigin={setUserOrigin}
+        onChangeOrigin={(loc) => {
+          setSelectedVenueId(null);
+          setUserOrigin(loc);
+        }}
         playDate={playDate}
         onChangePlayDate={setPlayDate}
         squad={squad}
         onChangeSquad={setSquad}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        onToggleTheme={() => setTheme((cur) => (cur === 'light' ? 'dark' : 'light'))}
       />
 
       <main className={`spatial-stage ${fullScreenMap ? 'fullscreen-map' : ''}`}>
         {!fullScreenMap && (
           <VenueFeedList
+            lang={lang}
             activeSport={activeSport}
             venues={filteredVenues}
             selectedVenueId={selectedVenueId}
@@ -161,7 +237,9 @@ export const App: React.FC = () => {
             playDate={playDate}
             squad={squad}
             hiddenOutdoorCount={hiddenOutdoorCount}
+            hiddenByCardCount={hiddenByCardCount}
             onShowOutdoor={() => setSquad((s) => ({ ...s, winterIndoorOnly: false }))}
+            onResetCardFilter={() => setSquad((s) => ({ ...s, onlyCardAccepted: false }))}
             onSelectVenue={handleSelectVenueFromFeed}
             onHoverVenue={setHoveredVenueId}
             onZoom3DComplex={trigger3DComplexZoom}
@@ -171,6 +249,7 @@ export const App: React.FC = () => {
 
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
           <SpatialMap3D
+            lang={lang}
             venues={filteredVenues}
             selectedVenue={selectedVenue}
             hoveredVenueId={hoveredVenueId}
@@ -192,15 +271,15 @@ export const App: React.FC = () => {
         </div>
       </main>
 
-      {bookingModal && (
+      {bookingModal && modalPrice && (
         <div className="modal-backdrop" onClick={() => setBookingModal(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Termin i Kalkulacja Kosztu
+              {t.modalEyebrow}
             </div>
             <h3 style={{ margin: '4px 0 6px', fontSize: 18 }}>{bookingModal.venue.name}</h3>
             <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', marginBottom: 14 }}>
-              {bookingModal.venue.address} · Tel: <strong>{bookingModal.venue.phone}</strong>
+              {bookingModal.venue.address} · Tel: <strong>{bookingModal.venue.phone || '—'}</strong>
             </div>
 
             <div
@@ -210,38 +289,59 @@ export const App: React.FC = () => {
                 background: 'var(--bg-subtle)',
                 border: '1px solid var(--line-soft)',
                 fontSize: 12.5,
-                marginBottom: 14,
+                marginBottom: 12,
                 display: 'grid',
-                gap: 6
+                gap: 7
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <Calendar size={14} style={{ color: 'var(--accent)' }} />
                 <span>
-                  Wybrany dzień: <strong>{formatFullDayName(playDate.dateIso)}</strong> ·{' '}
-                  <strong>{bookingModal.slot ? `godz. ${bookingModal.slot}` : periodLabel}</strong>
+                  {t.chosenDay}: <strong>{formatFullDayName(playDate.dateIso, lang)}</strong> ·{' '}
+                  <strong>{bookingModal.slot ? `${lang === 'en' ? '' : 'godz. '}${bookingModal.slot}` : periodLabel}</strong>
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <Users size={14} style={{ color: 'var(--ink-secondary)' }} />
                 <span>
-                  {squad.players} os. ({squad.sportCards}× MultiSport) →{' '}
-                  <strong style={{ color: 'var(--accent)' }}>
-                    {calculatePrice(bookingModal.venue, squad).displayLabel}
-                  </strong>{' '}
-                  (łącznie {calculatePrice(bookingModal.venue, squad).totalPln} zł)
+                  {t.squadSummary}: <strong>{squad.players}</strong>{' '}
+                  {squad.activeCard !== 'none' ? `(${squad.sportCards}× ${activeCardLabel})` : ''} →{' '}
+                  <strong style={{ color: 'var(--accent)' }}>{modalPrice.displayLabel}</strong>{' '}
+                  ({modalPrice.totalPln} zł {t.totalPrice})
                 </span>
               </div>
+              {modalPrice.cardStatusBadge && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
+                  <CreditCard size={14} style={{ color: modalPrice.cardAccepted ? '#15803d' : 'var(--ink-muted)' }} />
+                  <span>{modalPrice.cardStatusBadge}</span>
+                </div>
+              )}
             </div>
 
+            {/* Mixed Group BLIK Split Preview (With Card vs Without Card) */}
+            {squad.activeCard !== 'none' && bookingModal.venue.pricingMode !== 'free' && (
+              <div className="split-cost-grid">
+                <div className="split-cost-box is-card">
+                  <span>{t.costWithCard} ({squad.sportCards})</span>
+                  <strong className="mono">{modalPrice.withCardPerPersonPln} zł / {lang === 'en' ? 'pp' : 'os.'}</strong>
+                </div>
+                <div className="split-cost-box">
+                  <span>{t.costWithoutCard} ({Math.max(0, squad.players - squad.sportCards)})</span>
+                  <strong className="mono">{modalPrice.withoutCardPerPersonPln} zł / {lang === 'en' ? 'pp' : 'os.'}</strong>
+                </div>
+              </div>
+            )}
+
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
-              Wiadomość do obiektu / grupy znajomych:
+              {t.messageLabel}
             </label>
             <textarea
-              defaultValue={`Dzień dobry, czy w obiekcie (${bookingModal.venue.name}) jest wolny termin w dniu ${formatFullDayName(playDate.dateIso)} (${bookingModal.slot ? `ok. godz. ${bookingModal.slot}` : periodLabel}) dla grupy ${squad.players} osób?`}
+              ref={inquiryRef}
+              key={`${bookingModal.venue.id}-${lang}-${bookingModal.slot || ''}-${squad.players}-${squad.activeCard}`}
+              defaultValue={buildInquiryText(bookingModal.venue, bookingModal.slot)}
               style={{
                 width: '100%',
-                height: 76,
+                height: lang === 'en' ? 92 : 76,
                 borderRadius: 10,
                 border: '1px solid var(--line-strong)',
                 background: 'var(--bg-canvas)',
@@ -260,16 +360,19 @@ export const App: React.FC = () => {
                 className="pill-btn"
                 style={{ textDecoration: 'none' }}
               >
-                <ExternalLink size={13} /> Strona obiektu
+                <ExternalLink size={13} /> {t.visitWebsite}
               </a>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="pill-btn" onClick={() => setBookingModal(null)}>
-                  Zamknij
+                  {t.close}
                 </button>
                 <button
                   type="button"
                   className="pill-btn accent"
                   onClick={() => {
+                    if (inquiryRef.current && navigator.clipboard) {
+                      navigator.clipboard.writeText(inquiryRef.current.value).catch(() => {});
+                    }
                     setCopiedFeedback(true);
                     setTimeout(() => {
                       setCopiedFeedback(false);
@@ -277,7 +380,7 @@ export const App: React.FC = () => {
                     }, 800);
                   }}
                 >
-                  {copiedFeedback ? '✓ Skopiowano' : 'Kopiuj zapytanie'}
+                  {copiedFeedback ? t.copied : t.copyMessage}
                 </button>
               </div>
             </div>

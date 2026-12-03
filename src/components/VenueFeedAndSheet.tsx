@@ -6,14 +6,29 @@ import {
   Phone,
   ExternalLink,
   Clock,
-  Ban
+  Ban,
+  CreditCard
 } from 'lucide-react';
-import type { PlayDateFilter, SportId, SquadSettings, UserLocation, Venue } from '../core/types';
-import { calculatePrice, calculateTravel } from '../core/geoEngine';
+import type {
+  LangCode,
+  PlayDateFilter,
+  SportId,
+  SquadSettings,
+  UserLocation,
+  Venue
+} from '../core/types';
+import { calculateTravel } from '../core/geoEngine';
+import {
+  evaluateCardPricing,
+  hasEquipmentRental,
+  isEnglishFriendlyVenue
+} from '../core/cardValidator';
+import { UI_TEXT } from '../core/i18n';
 import { evaluateVenueAvailability, getSportContextualBadge } from '../core/scheduleEngine';
 import { CourtBlueprintMedia, SportCourtPatternSvg } from './SportAtmosphere';
 
 interface FeedProps {
+  lang: LangCode;
   activeSport: SportId;
   venues: Venue[];
   selectedVenueId: string | null;
@@ -21,7 +36,9 @@ interface FeedProps {
   playDate: PlayDateFilter;
   squad: SquadSettings;
   hiddenOutdoorCount: number;
+  hiddenByCardCount: number;
   onShowOutdoor: () => void;
+  onResetCardFilter: () => void;
   onSelectVenue: (id: string | null) => void;
   onHoverVenue: (id: string | null) => void;
   onZoom3DComplex: (id: string) => void;
@@ -29,6 +46,7 @@ interface FeedProps {
 }
 
 export const VenueFeedList: React.FC<FeedProps> = ({
+  lang,
   activeSport,
   venues,
   selectedVenueId,
@@ -36,13 +54,16 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   playDate,
   squad,
   hiddenOutdoorCount,
+  hiddenByCardCount,
   onShowOutdoor,
+  onResetCardFilter,
   onSelectVenue,
   onHoverVenue,
   onZoom3DComplex,
   onOpenBookingModal
 }) => {
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const t = UI_TEXT[lang];
 
   useEffect(() => {
     if (!selectedVenueId) return;
@@ -53,7 +74,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   }, [selectedVenueId]);
 
   return (
-    <aside className="feed-pane" aria-label="Lista obiektów">
+    <aside className="feed-pane" aria-label={lang === 'en' ? 'Venues list' : 'Lista obiektów'}>
       {/* Subtle architectural sport court motif watermark in the background */}
       <div className="feed-ambient-watermark" aria-hidden="true">
         <SportCourtPatternSvg sport={activeSport} />
@@ -73,23 +94,35 @@ export const VenueFeedList: React.FC<FeedProps> = ({
             color: 'var(--ink-secondary)'
           }}
         >
-          Brak otwartych obiektów krytych dla tych filtrów.
-          {hiddenOutdoorCount > 0 && (
-            <div style={{ marginTop: 10 }}>
-              <button type="button" className="pill-btn accent" onClick={onShowOutdoor}>
-                Pokaż obiekty zewnętrzne ({hiddenOutdoorCount})
+          {t.noVenues}
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
+            {hiddenByCardCount > 0 && (
+              <button type="button" className="pill-btn accent" onClick={onResetCardFilter}>
+                {t.resetCardFilter} ({hiddenByCardCount})
               </button>
-            </div>
-          )}
+            )}
+            {hiddenOutdoorCount > 0 && (
+              <button type="button" className="pill-btn" onClick={onShowOutdoor}>
+                {t.showOutdoor} ({hiddenOutdoorCount})
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       {venues.map((venue) => {
-        const price = calculatePrice(venue, squad);
+        const price = evaluateCardPricing(venue, squad, lang);
         const travel = calculateTravel(userOrigin, venue);
-        const avail = evaluateVenueAvailability(venue, playDate);
+        const avail = evaluateVenueAvailability(venue, playDate, lang);
         const isSelected = venue.id === selectedVenueId;
-        const contextualBadge = getSportContextualBadge(venue, activeSport);
+        const contextualBadge = getSportContextualBadge(venue, activeSport, lang);
+        const rentalOk = hasEquipmentRental(venue);
+        const englishOk = isEnglishFriendlyVenue(venue);
+
+        const cleanAddress = venue.address.replace(
+          /,?\s*\d{2}-\d{3}\s+[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż-]+/i,
+          ''
+        );
 
         return (
           <article
@@ -117,11 +150,14 @@ export const VenueFeedList: React.FC<FeedProps> = ({
               <div className="media-top-badges">
                 <span className="frosted-chip">{contextualBadge}</span>
                 {venue.googleRating !== null && (
-                  <span className="frosted-chip" title="Zweryfikowana ocena z Google Maps">
+                  <span
+                    className="frosted-chip"
+                    title={lang === 'en' ? 'Verified Google Maps rating' : 'Zweryfikowana ocena z Google Maps'}
+                  >
                     <Star size={11} fill="#fbbf24" stroke="#fbbf24" />
                     {venue.googleRating.toFixed(1)}
                     <span style={{ opacity: 0.72, fontWeight: 500 }}>
-                      ({venue.googleReviewsCount?.toLocaleString('pl-PL')})
+                      ({venue.googleReviewsCount?.toLocaleString(lang === 'en' ? 'en-US' : 'pl-PL')})
                     </span>
                   </span>
                 )}
@@ -138,20 +174,43 @@ export const VenueFeedList: React.FC<FeedProps> = ({
             <div className="venue-body">
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0 }}>
-                  <h2 className="venue-title">{venue.shortName === venue.name ? venue.name : venue.name}</h2>
+                  <h2 className="venue-title">{venue.name}</h2>
                   <div className="venue-subline">
-                    {venue.district} · {venue.address.replace(/,?\s*\d{2}-\d{3}\s*Warszawa/i, '')}
+                    {venue.city && venue.city !== 'Warszawa' ? `${venue.city} · ` : ''}
+                    {venue.district} · {cleanAddress}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div className="mono venue-price">{price.displayLabel}</div>
                   {venue.pricingMode !== 'free' && (
                     <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
-                      {price.totalPln} zł łącznie
+                      {price.totalPln} zł {t.totalPrice}
                     </div>
                   )}
                 </div>
               </div>
+
+              {/* Benefit card status & compact EN / Rental signal */}
+              {(price.cardStatusBadge || (lang === 'en' && englishOk) || rentalOk) && (
+                <div className="card-benefit-row">
+                  {price.cardStatusBadge && (
+                    <span
+                      className={`benefit-status-pill ${
+                        price.cardAccepted ? 'is-accepted' : 'is-excluded'
+                      }`}
+                    >
+                      <CreditCard size={11} />
+                      <span>{price.cardStatusBadge}</span>
+                    </span>
+                  )}
+                  {lang === 'en' && englishOk && (
+                    <span className="utility-micro-pill is-en">{t.enBadge}</span>
+                  )}
+                  {rentalOk && squad.equipmentRentalOnly && (
+                    <span className="utility-micro-pill">{t.rentalBadge}</span>
+                  )}
+                </div>
+              )}
 
               {/* Day-Specific Availability Analysis */}
               {avail.isOpen ? (
@@ -172,7 +231,11 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                           onSelectVenue(venue.id);
                           onOpenBookingModal(venue, slot);
                         }}
-                        title="Kliknij, aby zapytać lub zarezerwować ten termin"
+                        title={
+                          lang === 'en'
+                            ? 'Click to inquire or split cost for this slot'
+                            : 'Kliknij, aby zapytać lub policzyć zrzutkę na ten termin'
+                        }
                       >
                         {slot}
                       </button>
@@ -189,21 +252,36 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                 </div>
               )}
 
-              {/* Progressive Disclosure: Inline Details ONLY when card is clicked (zero map clutter!) */}
+              {/* Progressive Disclosure: Inline Details ONLY when card is clicked */}
               {isSelected && (
                 <div className="venue-inline-drawer" onClick={(e) => e.stopPropagation()}>
+                  {price.cardRuleDetail && (
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        color: 'var(--ink-primary)',
+                        padding: '6px 10px',
+                        borderRadius: 9,
+                        background: 'var(--bg-subtle)'
+                      }}
+                    >
+                      {price.cardRuleDetail}
+                    </div>
+                  )}
+
                   <div className="drawer-specs-grid">
                     <div>
-                      <span className="spec-label">Nawierzchnia</span>
+                      <span className="spec-label">{t.surface}</span>
                       <span>{venue.surface}</span>
                     </div>
                     <div>
-                      <span className="spec-label">Parking i dojazd</span>
+                      <span className="spec-label">{t.parking}</span>
                       <span>{venue.parkingInfo}</span>
                     </div>
                     {venue.phone && (
                       <div>
-                        <span className="spec-label">Kontakt</span>
+                        <span className="spec-label">{t.contact}</span>
                         <span>
                           <Phone size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} />
                           {venue.phone}
@@ -220,7 +298,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                       onClick={() => onZoom3DComplex(venue.id)}
                     >
                       <Box size={13} style={{ color: 'var(--accent)' }} />
-                      <span>Bryła 3D na mapie</span>
+                      <span>{t.zoom3d}</span>
                     </button>
 
                     <button
@@ -229,7 +307,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                       style={{ flex: 1, justifyContent: 'center' }}
                       onClick={() => onOpenBookingModal(venue)}
                     >
-                      <span>Rezerwacja / Kontakt</span>
+                      <span>{t.reserveOrContact}</span>
                     </button>
 
                     <a
@@ -238,7 +316,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                       rel="noreferrer"
                       className="pill-btn"
                       style={{ padding: '0 10px', textDecoration: 'none' }}
-                      title={`Oficjalna strona · ${venue.photoSourceLabel}`}
+                      title={`${t.openWebsite} · ${venue.photoSourceLabel}`}
                     >
                       <ExternalLink size={13} />
                     </a>
@@ -267,7 +345,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
             cursor: 'pointer'
           }}
         >
-          Pokaż również obiekty odkryte ({hiddenOutdoorCount})
+          {t.showOutdoor} ({hiddenOutdoorCount})
         </button>
       )}
     </aside>

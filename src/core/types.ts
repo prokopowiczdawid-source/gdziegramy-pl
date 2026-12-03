@@ -1,3 +1,5 @@
+export type LangCode = 'pl' | 'en';
+
 export type SportId =
   | 'all'
   | 'kosz'
@@ -12,6 +14,14 @@ export type SportId =
   | 'basen'
   | 'kalistenika'
   | 'sezon';
+
+export type BenefitCardType =
+  | 'none'
+  | 'multisport_plus'
+  | 'multisport_classic'
+  | 'medicover'
+  | 'fitprofit'
+  | 'pzu_sport';
 
 export type TimeOfDayId = 'morning' | 'afternoon' | 'evening' | 'late';
 
@@ -32,7 +42,9 @@ export interface DayAvailabilityResult {
 export interface SportCategory {
   id: SportId;
   label: string;
+  labelEn?: string;
   shortLabel: string;
+  shortLabelEn?: string;
   courtThemeLabel: string;
   surfaceLabel: string;
   accentHex?: string;
@@ -51,6 +63,7 @@ export interface VenueSector3D {
 
 export interface Venue {
   id: string;
+  city?: string; // defaults to 'Warszawa'
   name: string;
   shortName: string;
   district: string;
@@ -72,6 +85,11 @@ export interface Venue {
   pricingMode: 'court' | 'person' | 'free';
   basePricePln: number;
   multisportDiscountPln: number;
+  acceptedCards?: Exclude<BenefitCardType, 'none'>[];
+  equipmentRental?: boolean;
+  freeParking?: boolean;
+  englishFriendly?: boolean;
+  walkInAllowed?: boolean;
   googleRating: number | null;
   googleReviewsCount: number | null;
   surface: string;
@@ -95,15 +113,20 @@ export interface UserLocation {
   streetDetail: string;
   lat: number;
   lng: number;
-  source: 'preset' | 'search' | 'gps';
+  source: 'preset' | 'search' | 'gps' | 'city';
+  cityName?: string;
 }
 
 export interface SquadSettings {
   players: number;
   sportCards: number;
+  activeCard: BenefitCardType;
+  onlyCardAccepted: boolean;
   winterIndoorOnly: boolean;
   maxRadiusKm: number | null;
   sosOnly: boolean;
+  equipmentRentalOnly?: boolean;
+  englishFriendlyOnly?: boolean;
 }
 
 export interface TravelBreakdown {
@@ -120,4 +143,7 @@ export interface PriceBreakdown {
   totalPln: number;
   savedByCardsPln: number;
   displayLabel: string;
+  cardStatusBadge?: string;
+  cardRuleDetail?: string;
+  cardAccepted?: boolean;
 }

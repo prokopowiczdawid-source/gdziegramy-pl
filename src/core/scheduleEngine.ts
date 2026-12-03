@@ -1,23 +1,25 @@
-import type { DayAvailabilityResult, PlayDateFilter, SportId, TimeOfDayId, Venue } from './types';
+import type { DayAvailabilityResult, LangCode, PlayDateFilter, SportId, TimeOfDayId, Venue } from './types';
 
-export const TIME_OF_DAY_OPTIONS: { id: TimeOfDayId; label: string; shortHours: string; rangeLabel: string }[] = [
-  { id: 'morning', label: 'Rano', shortHours: '07:00–12:00', rangeLabel: 'Rano (07–12)' },
-  { id: 'afternoon', label: 'Popołudnie', shortHours: '12:00–17:00', rangeLabel: 'Popołudnie (12–17)' },
-  { id: 'evening', label: 'Wieczór', shortHours: '17:00–21:30', rangeLabel: 'Wieczór (17–21:30)' },
-  { id: 'late', label: 'Późno / 24h', shortHours: '21:30+', rangeLabel: 'Po 21:30' }
+export const TIME_OF_DAY_OPTIONS: {
+  id: TimeOfDayId;
+  label: string;
+  labelEn: string;
+  shortHours: string;
+  rangeLabel: string;
+  rangeLabelEn: string;
+}[] = [
+  { id: 'morning', label: 'Rano', labelEn: 'Morning', shortHours: '07:00–12:00', rangeLabel: 'Rano (07–12)', rangeLabelEn: 'Morning (07–12)' },
+  { id: 'afternoon', label: 'Popołudnie', labelEn: 'Afternoon', shortHours: '12:00–17:00', rangeLabel: 'Popołudnie (12–17)', rangeLabelEn: 'Afternoon (12–17)' },
+  { id: 'evening', label: 'Wieczór', labelEn: 'Evening', shortHours: '17:00–21:30', rangeLabel: 'Wieczór (17–21:30)', rangeLabelEn: 'Evening (17–21:30)' },
+  { id: 'late', label: 'Późno / 24h', labelEn: 'Late / 24h', shortHours: '21:30+', rangeLabel: 'Po 21:30', rangeLabelEn: 'After 21:30' }
 ];
 
 const PL_DAYS_SHORT = ['Ndz', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
-const PL_DAYS_FULL = [
-  'Niedziela',
-  'Poniedziałek',
-  'Wtorek',
-  'Środa',
-  'Czwartek',
-  'Piątek',
-  'Sobota'
-];
+const EN_DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const PL_DAYS_FULL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+const EN_DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const PL_MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const PL_PUBLIC_HOLIDAYS_MMDD = new Set([
   '01-01',
@@ -65,9 +67,13 @@ export interface QuickDayOption {
   isToday: boolean;
 }
 
-export function getUpcomingDays(count = 7): QuickDayOption[] {
+export function getUpcomingDays(count = 7, lang: LangCode = 'pl'): QuickDayOption[] {
   const today = new Date();
   const todayIso = toLocalIsoDate(today);
+  const daysShort = lang === 'en' ? EN_DAYS_SHORT : PL_DAYS_SHORT;
+  const daysFull = lang === 'en' ? EN_DAYS_FULL : PL_DAYS_FULL;
+  const monthsShort = lang === 'en' ? EN_MONTHS_SHORT : PL_MONTHS_SHORT;
+
   const out: QuickDayOption[] = [];
   for (let i = 0; i < count; i++) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 12, 0, 0);
@@ -75,9 +81,9 @@ export function getUpcomingDays(count = 7): QuickDayOption[] {
     const iso = toLocalIsoDate(d);
     out.push({
       iso,
-      dayShort: i === 0 ? 'Dziś' : PL_DAYS_SHORT[dow],
-      dayFull: PL_DAYS_FULL[dow],
-      dateShort: `${d.getDate()} ${PL_MONTHS_SHORT[d.getMonth()]}`,
+      dayShort: i === 0 ? (lang === 'en' ? 'Today' : 'Dziś') : daysShort[dow],
+      dayFull: daysFull[dow],
+      dateShort: `${d.getDate()} ${monthsShort[d.getMonth()]}`,
       isWeekend: dow === 0 || dow === 6,
       isToday: iso === todayIso
     });
@@ -85,16 +91,21 @@ export function getUpcomingDays(count = 7): QuickDayOption[] {
   return out;
 }
 
-export function formatSelectedPlayWindow(filter: PlayDateFilter): string {
+export function formatSelectedPlayWindow(filter: PlayDateFilter, lang: LangCode = 'pl'): string {
   const d = parseLocalIsoDate(filter.dateIso);
   const dow = d.getDay();
   const period = TIME_OF_DAY_OPTIONS.find((t) => t.id === filter.timeOfDay) || TIME_OF_DAY_OPTIONS[1];
-  return `${PL_DAYS_SHORT[dow]}, ${d.getDate()} ${PL_MONTHS_SHORT[d.getMonth()]} · ${period.label}`;
+  const day = lang === 'en' ? EN_DAYS_SHORT[dow] : PL_DAYS_SHORT[dow];
+  const month = lang === 'en' ? EN_MONTHS_SHORT[d.getMonth()] : PL_MONTHS_SHORT[d.getMonth()];
+  const pLabel = lang === 'en' ? period.labelEn : period.label;
+  return `${day}, ${d.getDate()} ${month} · ${pLabel}`;
 }
 
-export function formatFullDayName(iso: string): string {
+export function formatFullDayName(iso: string, lang: LangCode = 'pl'): string {
   const d = parseLocalIsoDate(iso);
-  return `${PL_DAYS_FULL[d.getDay()]}, ${d.getDate()} ${PL_MONTHS_SHORT[d.getMonth()]}`;
+  const day = lang === 'en' ? EN_DAYS_FULL[d.getDay()] : PL_DAYS_FULL[d.getDay()];
+  const month = lang === 'en' ? EN_MONTHS_SHORT[d.getMonth()] : PL_MONTHS_SHORT[d.getMonth()];
+  return `${day}, ${d.getDate()} ${month}`;
 }
 
 const OPEN_24H_IDS = new Set([
@@ -171,7 +182,69 @@ function slotsForPeriod(period: TimeOfDayId): string[] {
   }
 }
 
-export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter): DayAvailabilityResult {
+function localizeSlot(slot: string, lang: LangCode): string {
+  if (lang === 'pl') return slot;
+  if (slot === 'Wejście z ulicy') return 'Walk-in OK';
+  if (slot === 'Wejście z ulicy 24/7') return '24/7 Walk-in';
+  if (slot === 'Wejście 24h') return '24h entry';
+  if (slot === 'Wejście bez zapisów') return 'No booking needed';
+  if (slot === 'Bez rezerwacji') return 'Open access';
+  if (slot === 'Wejście do 20:00') return 'Open til 20:00';
+  return slot;
+}
+
+export function evaluateVenueAvailability(
+  venue: Venue,
+  filter: PlayDateFilter,
+  lang: LangCode = 'pl'
+): DayAvailabilityResult {
+  const res = evaluateVenueAvailabilityRaw(venue, filter);
+  if (lang === 'pl') return res;
+
+  const enHoursMap: Record<string, string> = {
+    'Czynne 24/7': 'Open 24/7',
+    'Nieczynne (Święto)': 'Closed (Holiday)',
+    'Nieczynne w weekend': 'Closed weekends',
+    'Nieczynne w niedzielę': 'Closed Sunday',
+    'W weekend do 16:00': 'Weekend til 16:00',
+    'Weekend 08:00–16:00': 'Weekend 08:00–16:00',
+    'Tury 11:30–20:00': 'Sessions 11:30–20:00',
+    'Ślizgawki weekendowe': 'Weekend skating',
+    'Ślizgawka 18:30–20:00': 'Skating 18:30–20:00',
+    'Brak ślizgawek': 'No public sessions',
+    'Mecze ligowe (12–19)': 'League games (12–19)',
+    'Lekcje WF do 16:30': 'School PE til 16:30',
+    'Czynne do 20:00/21:00': 'Closes at 20:00/21:00',
+    'Zamknięte po 21:30': 'Closed after 21:30',
+    'Czynne do 23:00': 'Open til 23:00',
+    'Ndz 08:00–20:00': 'Sun 08:00–20:00',
+    'Sob 08:00–21:00': 'Sat 08:00–21:00',
+    'Pon–Pt po lekcjach': 'Weekdays after 16:30',
+    'Otwarte (0 zł)': 'Open access (Free)',
+    'Weekend 08:00–21:00': 'Weekend 08:00–21:00',
+    'Pon–Pt 06:30–22:00': 'Mon–Fri 06:30–22:00'
+  };
+
+  let enReason = res.reasonLabel;
+  if (!res.isOpen) {
+    if (res.reasonLabel.includes('WF')) enReason = 'School/University halls open for public rental after 16:30 & on weekends';
+    else if (res.reasonLabel.includes('niedziel')) enReason = 'Closed on Sundays';
+    else if (res.reasonLabel.includes('16:00')) enReason = 'Boxing hall open 08:00–16:00 on weekends';
+    else if (res.reasonLabel.includes('24/7')) enReason = 'Late-night hours open at 24/7 clubs (CityFit, Well Fitness, We Are Padel)';
+    else if (res.reasonLabel.includes('Ślizgawki')) enReason = 'Public ice skating only Tue/Thu 18:30 & Sat–Sun';
+    else if (res.reasonLabel.includes('poniedziałku do piątku')) enReason = 'Weekday sessions only (Mon–Fri)';
+    else enReason = 'Closed during selected time window';
+  }
+
+  return {
+    ...res,
+    hoursLabel: enHoursMap[res.hoursLabel] || res.hoursLabel,
+    reasonLabel: enReason,
+    suggestedSlots: res.suggestedSlots.map((s) => localizeSlot(s, 'en'))
+  };
+}
+
+function evaluateVenueAvailabilityRaw(venue: Venue, filter: PlayDateFilter): DayAvailabilityResult {
   const dateObj = parseLocalIsoDate(filter.dateIso);
   const dow = dateObj.getDay();
   const isSat = dow === 6;
@@ -389,7 +462,34 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
   };
 }
 
-export function getSportContextualBadge(venue: Venue, activeSport: SportId): string {
+export function getSportContextualBadge(venue: Venue, activeSport: SportId, lang: LangCode = 'pl'): string {
+  if (lang === 'en') {
+    const enPrefix =
+      venue.categoryType === 'school_osir'
+        ? 'Municipal / School · '
+        : venue.pricingMode === 'free'
+        ? 'Public Free · '
+        : '';
+    if (activeSport === 'all') {
+      return `${enPrefix}${venue.indoor ? 'Indoor' : 'Outdoor'}`;
+    }
+    const mapEn: Record<Exclude<SportId, 'all'>, string> = {
+      kosz: venue.indoor ? `${enPrefix}Indoor Hardwood Court` : 'Outdoor Court',
+      padel: venue.indoor ? 'Indoor Padel Courts' : 'Padel Courts',
+      pilka: venue.indoor ? `${enPrefix}Futsal / Air Dome` : 'Outdoor Turf / Orlik',
+      siatka: venue.indoor ? `${enPrefix}Indoor Volleyball` : 'Volleyball Courts',
+      rakiety: 'Squash, Tennis & Badminton',
+      walki: 'Boxing Ring & Combat Gym',
+      fitness: venue.temperatureInfo.includes('24/7') ? '24/7 Fitness Club' : 'Gym & Functional',
+      joga: 'Yoga & Reformer Pilates',
+      wspinaczka: 'Bouldering & Climbing',
+      basen: `${enPrefix}Indoor Pool`,
+      kalistenika: '400m Track & Calisthenics',
+      sezon: venue.indoor ? 'Indoor Ice Rink' : 'Ice Rink / Ski Slope'
+    } as Record<Exclude<SportId, 'all'>, string>;
+    return mapEn[activeSport] || venue.shelterBadge;
+  }
+
   if (activeSport === 'all' || venue.sports[0] === activeSport) {
     return venue.shelterBadge;
   }

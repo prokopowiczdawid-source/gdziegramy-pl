@@ -1,6 +1,7 @@
 import type { SportCategory, Venue } from './types';
 import { EXTRA_WARSAW_VENUES } from './venuesExtraData';
 import { COMBAT_GYM_SCHOOL_VENUES } from './venuesCombatGymSchoolData';
+import { TOP_20_REGIONAL_VENUES } from './polandTop20Cities';
 
 export const SPORT_CATEGORIES: SportCategory[] = [
   { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas 3D', surfaceLabel: 'Wszystkie obiekty', accentHex: '#ea580c' },
@@ -551,5 +552,6 @@ export const WARSAW_VENUES: Venue[] = [
     ]
   },
   ...EXTRA_WARSAW_VENUES,
-  ...COMBAT_GYM_SCHOOL_VENUES
+  ...COMBAT_GYM_SCHOOL_VENUES,
+  ...TOP_20_REGIONAL_VENUES
 ];

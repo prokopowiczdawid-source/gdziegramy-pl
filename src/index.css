@@ -898,6 +898,168 @@ body {
   padding: 20px;
 }
 
+.lang-pill {
+  padding: 0 10px;
+  gap: 5px;
+  font-weight: 700;
+}
+
+.top20-cities-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.city-chip-btn {
+  padding: 6px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.14s ease;
+}
+
+.city-chip-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-hover);
+}
+
+.city-chip-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.benefit-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.benefit-card-chip {
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.benefit-card-chip:hover {
+  border-color: var(--line-strong);
+}
+
+.benefit-card-chip.active {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.popover-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.card-benefit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.benefit-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.benefit-status-pill.is-accepted {
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+[data-theme='dark'] .benefit-status-pill.is-accepted {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+.benefit-status-pill.is-excluded {
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+}
+
+.utility-micro-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.utility-micro-pill.is-en {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+}
+
+.split-cost-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.split-cost-box {
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.split-cost-box strong {
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+
+.split-cost-box.is-card {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.06);
+}
+
+.split-cost-box.is-card strong {
+  color: #15803d;
+}
+
 @media (max-width: 960px) {
   .nav-top-row {
     flex-wrap: wrap;
@@ -913,4 +1075,8 @@ body {
   }
   .map-pane { order: 1; }
   .feed-pane { order: 2; border-right: none; border-top: 1px solid var(--line-soft); }
+  .top20-cities-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
+

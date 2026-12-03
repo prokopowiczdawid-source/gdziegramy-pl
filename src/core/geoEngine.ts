@@ -61,9 +61,11 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
 
 export function calculateTravel(origin: UserLocation, venue: Venue): TravelBreakdown {
   const straightKm = haversineKm(origin.lat, origin.lng, venue.lat, venue.lng);
+  const inWarsaw = Math.abs(origin.lat - 52.23) < 0.25 && Math.abs(origin.lng - 21.01) < 0.35;
   const crossesRiver =
-    (origin.lng < VISTULA_LNG_AT_WARSAW && venue.lng > VISTULA_LNG_AT_WARSAW) ||
-    (origin.lng > VISTULA_LNG_AT_WARSAW && venue.lng < VISTULA_LNG_AT_WARSAW);
+    inWarsaw &&
+    ((origin.lng < VISTULA_LNG_AT_WARSAW && venue.lng > VISTULA_LNG_AT_WARSAW) ||
+      (origin.lng > VISTULA_LNG_AT_WARSAW && venue.lng < VISTULA_LNG_AT_WARSAW));
 
   const detourFactor = crossesRiver ? 1.38 : 1.26;
   const roadKm = Math.max(0.2, straightKm * detourFactor);
@@ -87,7 +89,7 @@ export function calculatePrice(venue: Venue, squad: SquadSettings): PriceBreakdo
     return { perPersonPln: 0, totalPln: 0, savedByCardsPln: 0, displayLabel: 'Bezpłatnie' };
   }
   const players = Math.max(1, squad.players);
-  const cards = Math.min(players, squad.sportCards);
+  const cards = squad.activeCard === 'none' ? 0 : Math.min(players, squad.sportCards);
 
   if (venue.pricingMode === 'person') {
     const cardEntryCost = Math.max(0, venue.basePricePln - venue.multisportDiscountPln);
@@ -176,14 +178,25 @@ export function buildVenue3DSectorsGeoJSON(venues: Venue[]) {
   };
 }
 
-export async function searchPolishStreetAutocomplete(query: string): Promise<UserLocation[]> {
+import { TOP_20_POLAND_CITIES, cityToUserLocation } from './polandTop20Cities';
+
+export async function searchPolishStreetAutocomplete(
+  query: string,
+  biasLat = 52.2297,
+  biasLng = 21.0122
+): Promise<UserLocation[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return PRESET_STREETS;
 
+  const qLower = trimmed.toLowerCase();
+  const cityMatches = TOP_20_POLAND_CITIES.filter((c) =>
+    c.name.toLowerCase().includes(qLower)
+  ).map((c) => cityToUserLocation(c));
+
   const localMatches = PRESET_STREETS.filter(
     (p) =>
-      p.label.toLowerCase().includes(trimmed.toLowerCase()) ||
-      p.streetDetail.toLowerCase().includes(trimmed.toLowerCase())
+      p.label.toLowerCase().includes(qLower) ||
+      p.streetDetail.toLowerCase().includes(qLower)
   );
 
   try {
@@ -193,9 +206,9 @@ export async function searchPolishStreetAutocomplete(query: string): Promise<Use
     const base = isDevLocal ? '/photon-api' : 'https://photon.komoot.io';
     const url = `${base}/api/?q=${encodeURIComponent(
       trimmed + ' Polska'
-    )}&limit=5&lat=52.2297&lon=21.0122`;
+    )}&limit=5&lat=${biasLat.toFixed(3)}&lon=${biasLng.toFixed(3)}`;
     const res = await fetch(url);
-    if (!res.ok) return localMatches;
+    if (!res.ok) return [...cityMatches, ...localMatches].slice(0, 6);
     const data = await res.json();
     const remote: UserLocation[] = (data.features || [])
       .filter((f: any) => f.geometry?.coordinates)
@@ -217,13 +230,15 @@ export async function searchPolishStreetAutocomplete(query: string): Promise<Use
       });
 
     const seen = new Set<string>();
-    return [...localMatches, ...remote].filter((item) => {
-      const key = `${item.label}-${item.lat.toFixed(3)}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).slice(0, 6);
+    return [...cityMatches, ...localMatches, ...remote]
+      .filter((item) => {
+        const key = `${item.label}-${item.lat.toFixed(2)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 6);
   } catch {
-    return localMatches;
+    return [...cityMatches, ...localMatches].slice(0, 6);
   }
 }

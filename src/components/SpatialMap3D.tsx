@@ -1,18 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { LocateFixed, Plus, Minus, RotateCcw, RotateCw, Maximize2, Minimize2, Layers } from 'lucide-react';
-import type { PlayDateFilter, SquadSettings, UserLocation, Venue } from '../core/types';
+import {
+  LocateFixed,
+  Plus,
+  Minus,
+  RotateCcw,
+  RotateCw,
+  Maximize2,
+  Minimize2,
+  Layers
+} from 'lucide-react';
+import type {
+  LangCode,
+  PlayDateFilter,
+  SquadSettings,
+  UserLocation,
+  Venue
+} from '../core/types';
 import {
   buildVenue3DSectorsGeoJSON,
-  calculatePrice,
   calculateTravel,
   createGeoCirclePolygon
 } from '../core/geoEngine';
+import { evaluateCardPricing } from '../core/cardValidator';
+import { UI_TEXT } from '../core/i18n';
 import { evaluateVenueAvailability } from '../core/scheduleEngine';
 
 maplibregl.setWorkerUrl('./maplibre-gl-worker.mjs');
 
 interface Props {
+  lang: LangCode;
   venues: Venue[];
   selectedVenue: Venue | null;
   hoveredVenueId: string | null;
@@ -40,6 +57,7 @@ function resolveMapStyleUrl(mode: 'light' | 'dark'): string {
 }
 
 export const SpatialMap3D: React.FC<Props> = ({
+  lang,
   venues,
   selectedVenue,
   hoveredVenueId,
@@ -64,6 +82,8 @@ export const SpatialMap3D: React.FC<Props> = ({
     name: string;
     status: string;
   } | null>(null);
+
+  const t = UI_TEXT[lang];
 
   const setupCustomLayers = (map: maplibregl.Map) => {
     const styleLayers = map.getStyle()?.layers || [];
@@ -279,7 +299,7 @@ export const SpatialMap3D: React.FC<Props> = ({
     originMarkerRef.current?.remove();
     const el = document.createElement('div');
     el.className = 'user-origin-beacon';
-    el.title = `Twoja ulica: ${userOrigin.label}`;
+    el.title = userOrigin.label;
     el.innerHTML = `<div class="beacon-pulse"></div><div class="beacon-core"></div>`;
 
     originMarkerRef.current = new maplibregl.Marker({ element: el })
@@ -344,23 +364,21 @@ export const SpatialMap3D: React.FC<Props> = ({
 
     let openRendered = 0;
     venues.forEach((venue) => {
-      const avail = evaluateVenueAvailability(venue, playDate);
+      const avail = evaluateVenueAvailability(venue, playDate, lang);
       const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
 
-      // Hide closed venues from map unless explicitly selected
       if (!avail.isOpen && !isSelected) return;
-      // Keep 3D map crisp & uncluttered (Airbnb cap) while always showing selected/hovered venue
       if (!isSelected && openRendered >= 48) return;
       if (avail.isOpen) openRendered++;
 
-      const price = calculatePrice(venue, squad);
+      const price = evaluateCardPricing(venue, squad, lang);
       const travel = calculateTravel(userOrigin, venue);
       const isOsm = venue.id.startsWith('osm-');
 
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `spatial-pin ${isSelected ? 'is-selected' : ''} ${!avail.isOpen ? 'is-closed' : ''}`;
-      el.title = `${venue.name} · ${travel.carMinutes} min autem`;
+      el.title = `${venue.name} · ${travel.carMinutes} min`;
 
       const label =
         price.perPersonPln === 0
@@ -369,8 +387,9 @@ export const SpatialMap3D: React.FC<Props> = ({
           ? venue.shortName.slice(0, 12)
           : `${price.perPersonPln} zł`;
 
+      const unitSuffix = lang === 'en' ? '/pp' : '/os.';
       el.innerHTML = isSelected
-        ? `<span>${label}/os.</span><span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
+        ? `<span>${label === '0 zł' ? '0 zł' : `${label}${unitSuffix}`}</span><span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
         : `<span class="spatial-pin-dot"></span><span>${label}</span>`;
 
       el.addEventListener('click', (ev) => {
@@ -391,7 +410,7 @@ export const SpatialMap3D: React.FC<Props> = ({
 
       markersRef.current.push(marker);
     });
-  }, [venues, selectedVenue, hoveredVenueId, playDate, squad, userOrigin, is3DPitch]);
+  }, [venues, selectedVenue, hoveredVenueId, playDate, squad, userOrigin, is3DPitch, lang]);
 
   const togglePitch = () => {
     const map = mapRef.current;
@@ -425,17 +444,25 @@ export const SpatialMap3D: React.FC<Props> = ({
               cursor: 'pointer',
               color: 'var(--ink-primary)'
             }}
-            title={fullScreenMap ? 'Pokaż listę obiektów' : 'Rozwiń mapę na pełny ekran'}
+            title={
+              fullScreenMap
+                ? lang === 'en'
+                  ? 'Show list panel'
+                  : 'Pokaż listę obiektów'
+                : lang === 'en'
+                ? 'Expand map full screen'
+                : 'Rozwiń mapę na pełny ekran'
+            }
           >
             {fullScreenMap ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
         )}
 
-        <div className="hud-glass-bar" role="group" aria-label="Zasięg">
+        <div className="hud-glass-bar" role="group" aria-label={lang === 'en' ? 'Radius' : 'Zasięg'}>
           {[
-            { label: 'Całe miasto', val: null },
-            { label: 'do 5 km', val: 5 },
-            { label: 'do 10 km', val: 10 }
+            { label: t.allCity, val: null },
+            { label: t.within5km, val: 5 },
+            { label: t.within10km, val: 10 }
           ].map((opt) => (
             <button
               key={String(opt.val)}
@@ -475,7 +502,7 @@ export const SpatialMap3D: React.FC<Props> = ({
             type="button"
             className={`ctrl-icon-btn ${is3DPitch ? 'active' : ''}`}
             onClick={togglePitch}
-            title="Widok 3D / 2D"
+            title={lang === 'en' ? '3D / 2D camera' : 'Widok 3D / 2D'}
           >
             {is3DPitch ? '3D' : '2D'}
           </button>
@@ -483,7 +510,7 @@ export const SpatialMap3D: React.FC<Props> = ({
             type="button"
             className="ctrl-icon-btn"
             onClick={() => mapRef.current?.zoomIn({ duration: 250 })}
-            title="Przybliż"
+            title={lang === 'en' ? 'Zoom in' : 'Przybliż'}
           >
             <Plus size={16} />
           </button>
@@ -491,7 +518,7 @@ export const SpatialMap3D: React.FC<Props> = ({
             type="button"
             className="ctrl-icon-btn"
             onClick={() => mapRef.current?.zoomOut({ duration: 250 })}
-            title="Oddal"
+            title={lang === 'en' ? 'Zoom out' : 'Oddal'}
           >
             <Minus size={16} />
           </button>
@@ -499,7 +526,7 @@ export const SpatialMap3D: React.FC<Props> = ({
             type="button"
             className="ctrl-icon-btn"
             onClick={() => rotateCamera(45)}
-            title="Obróć kamerę 3D"
+            title={lang === 'en' ? 'Rotate 3D view' : 'Obróć kamerę 3D'}
           >
             <RotateCw size={15} />
           </button>
@@ -507,7 +534,7 @@ export const SpatialMap3D: React.FC<Props> = ({
             type="button"
             className="ctrl-icon-btn"
             onClick={() => rotateCamera(-45)}
-            title="Obróć w drugą stronę"
+            title={lang === 'en' ? 'Rotate opposite' : 'Obróć w drugą stronę'}
           >
             <RotateCcw size={15} />
           </button>
@@ -522,7 +549,7 @@ export const SpatialMap3D: React.FC<Props> = ({
                 duration: 800
               });
             }}
-            title="Wróć do mojej ulicy"
+            title={lang === 'en' ? 'Center on my address' : 'Wróć do mojej ulicy'}
           >
             <LocateFixed size={15} />
           </button>
