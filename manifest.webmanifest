@@ -1,6 +1,6 @@
 {
-  "name": "GdzieGramy.pl — Mapa 3D Obiektów Sportowych",
-  "short_name": "GdzieGramy",
+  "name": "Spoceni.pl — Mapa 3D Obiektów Sportowych",
+  "short_name": "Spoceni",
   "description": "Znajdź hale, korty padlowe, siłownie, kluby bokserskie i pływalnie w Top 20 miastach Polski z walidacją kart MultiSport, Medicover, FitProfit i PZU Sport.",
   "start_url": "./",
   "scope": "./",
