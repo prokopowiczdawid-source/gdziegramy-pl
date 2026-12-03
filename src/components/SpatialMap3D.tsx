@@ -127,8 +127,8 @@ export const SpatialMap3D: React.FC<Props> = ({
 
     const label = isPublicFree
       ? curLang === 'en'
-        ? 'Open · 0 zł'
-        : 'Otwarte · 0 zł'
+        ? 'Public · 0 zł'
+        : 'Publiczne · 0 zł'
       : price.priceVerified === false
       ? venue.shortName.slice(0, 12)
       : `${basePinPrice} zł`;
@@ -697,12 +697,12 @@ export const SpatialMap3D: React.FC<Props> = ({
               onClick={onTogglePublicFree}
               title={
                 lang === 'en'
-                  ? 'Show open public parks, street workout & outdoor courts (0 zł)'
-                  : 'Pokaż publiczne miejsca otwarte: boiska w parkach, Orliki i siłownie pod chmurką (0 zł)'
+                  ? 'Show public parks, street workout & outdoor courts (0 zł)'
+                  : 'Pokaż miejsca publiczne: boiska w parkach, Orliki i siłownie pod chmurką (0 zł)'
               }
             >
               <Trees size={13} />
-              <span>{lang === 'en' ? 'Public 0 zł' : 'Otwarte 0 zł'}</span>
+              <span>{lang === 'en' ? 'Public 0 zł' : 'Publiczne 0 zł'}</span>
             </button>
           </div>
         )}

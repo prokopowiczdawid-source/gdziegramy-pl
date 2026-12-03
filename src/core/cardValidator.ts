@@ -81,7 +81,7 @@ export function evaluateCardPricing(
       baseDisplayLabel: freeLabel,
       cardBenefitApplied: false,
       cardStatusBadge: lang === 'en' ? 'Public access 0 zł' : 'Wstęp bezpłatny 0 zł',
-      cardRuleDetail: lang === 'en' ? 'No card needed' : 'Bez karty · wstęp otwarty',
+      cardRuleDetail: lang === 'en' ? 'No card needed · Public' : 'Bez karty · obiekt publiczny',
       cardAccepted: true,
       priceVerified: true,
       showGroupTotal: false,

@@ -58,7 +58,7 @@ function hydrateRecord(r: CompactBakedOsm): Venue {
     : isPublicFree
     ? sports.includes('kalistenika')
       ? 'Siłownia pod chmurką · 0 zł'
-      : 'Park / Boisko otwarte · 0 zł'
+      : 'Park / Boisko publiczne · 0 zł'
     : isSchoolOrOsir
     ? 'Hala Szkolna / OSiR · Wynajem'
     : isIndoor

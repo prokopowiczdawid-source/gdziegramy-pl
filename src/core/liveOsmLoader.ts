@@ -303,7 +303,7 @@ export async function fetchLiveOsmVenuesNear(
         : isSchoolOrOsir
         ? 'Hala Szkolna / OSiR · Wynajem'
         : isPublicFree
-        ? 'Boisko / Strefa Otwarta (0 zł)'
+        ? 'Boisko / Strefa publiczna (0 zł)'
         : isIndoor
         ? 'Obiekt kryty · Wejście / Grafik'
         : 'Obiekt zewnętrzny';

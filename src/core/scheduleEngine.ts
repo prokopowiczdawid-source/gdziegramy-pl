@@ -220,7 +220,7 @@ export function evaluateVenueAvailability(
     'Ndz 08:00–20:00': 'Sun 08:00–20:00',
     'Sob 08:00–21:00': 'Sat 08:00–21:00',
     'Pon–Pt po lekcjach': 'Weekdays after 16:30',
-    'Otwarte (0 zł)': 'Open access (Free)',
+    'Dostęp publiczny (0 zł)': 'Public access (Free)',
     'Weekend 08:00–21:00': 'Weekend 08:00–21:00',
     'Pon–Pt 06:30–22:00': 'Mon–Fri 06:30–22:00'
   };
@@ -445,7 +445,7 @@ function evaluateVenueAvailabilityRaw(venue: Venue, filter: PlayDateFilter): Day
     return {
       isOpen: true,
       statusTone: 'open',
-      hoursLabel: 'Otwarte (0 zł)',
+      hoursLabel: 'Dostęp publiczny (0 zł)',
       reasonLabel: 'Wstęp wolny',
       suggestedSlots: ['Bez rezerwacji']
     };
