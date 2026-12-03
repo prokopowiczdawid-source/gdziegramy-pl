@@ -372,8 +372,16 @@ export const App: React.FC = () => {
                 <span>
                   {t.squadSummary}: <strong>{squad.players}</strong>{' '}
                   {squad.activeCard !== 'none' ? `(${squad.sportCards}× ${activeCardLabel})` : ''} →{' '}
-                  <strong style={{ color: 'var(--accent)' }}>{modalPrice.displayLabel}</strong>
-                  {modalPrice.showGroupTotal ? ` (${modalPrice.totalPln} zł ${t.totalPrice})` : ''}
+                  <strong>{modalPrice.baseDisplayLabel}</strong>
+                  {modalPrice.cardBenefitApplied && modalPrice.cardDisplayLabel ? (
+                    <>
+                      {' '}
+                      · <strong style={{ color: '#15803d' }}>{modalPrice.cardDisplayLabel} ({lang === 'en' ? 'w/ card' : 'z kartą'})</strong>
+                    </>
+                  ) : null}
+                  {modalPrice.showGroupTotal && modalPrice.baseTotalPln
+                    ? ` (${modalPrice.totalPln} zł ${t.totalPrice})`
+                    : ''}
                 </span>
               </div>
               {modalPrice.cardStatusBadge && (

@@ -115,29 +115,35 @@ export const SpatialMap3D: React.FC<Props> = ({
     curLang = lang
   ) => {
     const price = evaluateCardPricing(venue, curSquad, curLang);
-    const freeWithCard =
-      venue.pricingMode === 'free' ||
-      (venue.pricingMode === 'person' &&
-        price.cardAccepted &&
-        curSquad.activeCard !== 'none' &&
-        curSquad.sportCards > 0 &&
-        price.perPersonPln === 0);
+    const isPublicFree = venue.pricingMode === 'free';
 
-    const label = freeWithCard
+    const basePinPrice =
+      venue.pricingMode === 'court'
+        ? Math.round(venue.basePricePln / Math.max(1, curSquad.players))
+        : venue.basePricePln;
+
+    const label = isPublicFree
       ? '0 zł'
       : price.priceVerified === false
-      ? venue.shortName.slice(0, 13)
-      : `${price.perPersonPln} zł`;
+      ? venue.shortName.slice(0, 12)
+      : `${basePinPrice} zł`;
+
+    const cardMiniBadge =
+      !isPublicFree && price.cardBenefitApplied
+        ? `${price.perPersonPln} zł`
+        : null;
 
     const color = isSelected
       ? '#ea580c'
-      : freeWithCard
+      : isPublicFree
       ? '#059669'
+      : cardMiniBadge
+      ? '#16a34a'
       : price.priceVerified === false
       ? '#0284c7'
       : '#0f172a';
 
-    return { price, freeWithCard, label, color };
+    return { price, isPublicFree, label, cardMiniBadge, color };
   };
 
   const setupCustomLayers = (map: maplibregl.Map) => {
@@ -561,25 +567,33 @@ export const SpatialMap3D: React.FC<Props> = ({
       pillVenues = out;
     }
 
+    const miniCardSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`;
+
     pillVenues.forEach((venue) => {
       const avail = evaluateVenueAvailability(venue, playDate, lang);
       const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
-      const { price, label } = getVenuePinDisplay(venue, isSelected);
+      const { price, label, cardMiniBadge } = getVenuePinDisplay(venue, isSelected);
       const travel = calculateTravel(userOrigin, venue);
 
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `spatial-pin ${isSelected ? 'is-selected' : ''} ${!avail.isOpen ? 'is-closed' : ''}`;
-      el.title = `${venue.name} · ${travel.carMinutes} min`;
+      el.title = cardMiniBadge
+        ? `${venue.name} · ${label} (${cardMiniBadge} z kartą) · ${travel.carMinutes} min`
+        : `${venue.name} · ${travel.carMinutes} min`;
 
       const unitSuffix = lang === 'en' ? '/pp' : '/os.';
       const selectedLabelText =
         label === '0 zł' || price.priceVerified === false || venue.pricingMode === 'person'
           ? label
           : `${label}${unitSuffix}`;
+      const cardTagHtml = cardMiniBadge
+        ? `<span class="spatial-pin-card-tag">${miniCardSvg}<span>${cardMiniBadge}</span></span>`
+        : '';
+
       el.innerHTML = isSelected
-        ? `<span>${selectedLabelText}</span><span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
-        : `<span class="spatial-pin-dot"></span><span>${label}</span>`;
+        ? `<span>${selectedLabelText}</span>${cardTagHtml}<span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
+        : `<span class="spatial-pin-dot"></span><span>${label}</span>${cardTagHtml}`;
 
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();

@@ -86,7 +86,7 @@ export function calculateTravel(origin: UserLocation, venue: Venue): TravelBreak
 
 export function calculatePrice(venue: Venue, squad: SquadSettings): PriceBreakdown {
   if (venue.pricingMode === 'free') {
-    return { perPersonPln: 0, totalPln: 0, savedByCardsPln: 0, displayLabel: 'Bezpłatnie' };
+    return { perPersonPln: 0, totalPln: 0, savedByCardsPln: 0, displayLabel: 'Bezpłatnie', baseDisplayLabel: 'Bezpłatnie' };
   }
   const players = Math.max(1, squad.players);
   const cards = squad.activeCard === 'none' ? 0 : Math.min(players, squad.sportCards);
@@ -95,23 +95,28 @@ export function calculatePrice(venue: Venue, squad: SquadSettings): PriceBreakdo
     const cardEntryCost = Math.max(0, venue.basePricePln - venue.multisportDiscountPln);
     const totalPln = (players - cards) * venue.basePricePln + cards * cardEntryCost;
     const savedByCardsPln = players * venue.basePricePln - totalPln;
-    const perPersonPln = Math.round(totalPln / players);
+    const perPersonPln = cards > 0 ? cardEntryCost : venue.basePricePln;
     return {
       perPersonPln,
       totalPln,
       savedByCardsPln,
-      displayLabel: perPersonPln === 0 ? '0 zł z kartą' : `${perPersonPln} zł / os.`
+      displayLabel: perPersonPln === 0 ? '0 zł z kartą' : `${perPersonPln} zł`,
+      baseDisplayLabel: `${venue.basePricePln} zł`,
+      cardDisplayLabel: cards > 0 && cardEntryCost < venue.basePricePln ? `${cardEntryCost} zł` : undefined,
+      cardBenefitApplied: cards > 0 && cardEntryCost < venue.basePricePln
     };
   }
 
   const savedByCardsPln = cards * venue.multisportDiscountPln;
   const totalPln = Math.max(0, venue.basePricePln - savedByCardsPln);
   const perPersonPln = Math.round(totalPln / players);
+  const rawPerPerson = Math.round(venue.basePricePln / players);
   return {
     perPersonPln,
     totalPln,
     savedByCardsPln,
-    displayLabel: `${perPersonPln} zł / os.`
+    displayLabel: `${perPersonPln} zł / os.`,
+    baseDisplayLabel: `${rawPerPerson} zł / os.`
   };
 }
 

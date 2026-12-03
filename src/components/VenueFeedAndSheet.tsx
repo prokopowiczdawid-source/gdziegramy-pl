@@ -197,22 +197,24 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                     {venue.district} · {cleanAddress}
                   </div>
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div className="mono venue-price">{price.displayLabel}</div>
-                  {price.showGroupTotal ? (
+                <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <div className="mono venue-price">{price.baseDisplayLabel}</div>
+                  {price.showGroupTotal && price.baseTotalPln ? (
                     <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
-                      {price.totalPln} zł {t.totalPrice}
-                    </div>
-                  ) : venue.pricingMode === 'person' &&
-                    price.priceVerified !== false &&
-                    price.cardAccepted &&
-                    squad.activeCard !== 'none' &&
-                    squad.sportCards > 0 &&
-                    price.perPersonPln !== venue.basePricePln ? (
-                    <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
-                      {lang === 'en' ? 'No card' : 'Bez karty'}: {venue.basePricePln} zł
+                      {price.baseTotalPln} zł {t.totalPrice}
                     </div>
                   ) : null}
+                  {price.cardBenefitApplied && price.cardDisplayLabel && (
+                    <span
+                      className="card-price-chip mono"
+                      title={lang === 'en' ? 'Price with your active card' : 'Cena z Twoją kartą'}
+                    >
+                      <CreditCard size={10} />
+                      <span>
+                        {price.cardDisplayLabel} {lang === 'en' ? 'card' : 'z kartą'}
+                      </span>
+                    </span>
+                  )}
                 </div>
               </div>
 

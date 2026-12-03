@@ -144,6 +144,10 @@ export interface PriceBreakdown {
   totalPln: number;
   savedByCardsPln: number;
   displayLabel: string;
+  baseDisplayLabel: string;
+  baseTotalPln?: number;
+  cardDisplayLabel?: string;
+  cardBenefitApplied?: boolean;
   priceVerified?: boolean;
   showGroupTotal?: boolean;
   cardStatusBadge?: string;

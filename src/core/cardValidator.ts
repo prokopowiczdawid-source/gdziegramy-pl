@@ -72,11 +72,14 @@ export function evaluateCardPricing(
   const players = Math.max(1, squad.players);
 
   if (venue.pricingMode === 'free') {
+    const freeLabel = lang === 'en' ? 'Free (0 zł)' : 'Bezpłatnie';
     return {
       perPersonPln: 0,
       totalPln: 0,
       savedByCardsPln: 0,
-      displayLabel: lang === 'en' ? 'Free (0 zł)' : 'Bezpłatnie',
+      displayLabel: freeLabel,
+      baseDisplayLabel: freeLabel,
+      cardBenefitApplied: false,
       cardStatusBadge: lang === 'en' ? 'Public access 0 zł' : 'Wstęp bezpłatny 0 zł',
       cardRuleDetail: lang === 'en' ? 'No card needed' : 'Bez karty · wstęp otwarty',
       cardAccepted: true,
@@ -103,7 +106,7 @@ export function evaluateCardPricing(
             ? 'Check standard rate on venue website'
             : 'Sprawdź cennik bezpośrednio na stronie obiektu';
       } else if (venue.pricingMode === 'person') {
-        cardStatusBadge = lang === 'en' ? '0 zł with your card' : '0 zł z Twoją kartą';
+        cardStatusBadge = lang === 'en' ? 'Accepted (0 zł base entry)' : 'Honoruje kartę (wejście 0 zł)';
         cardRuleDetail =
           lang === 'en'
             ? 'Included with card · non-card rate per venue tariff'
@@ -119,6 +122,7 @@ export function evaluateCardPricing(
     }
 
     const freeWithCard = effectiveCards > 0 && accepted && venue.pricingMode === 'person';
+    const ratesLabel = lang === 'en' ? 'See rates' : 'Wg cennika';
 
     return {
       perPersonPln: 0,
@@ -128,9 +132,10 @@ export function evaluateCardPricing(
         ? lang === 'en'
           ? '0 zł w/ card'
           : '0 zł z kartą'
-        : lang === 'en'
-        ? 'See rates'
-        : 'Wg cennika',
+        : ratesLabel,
+      baseDisplayLabel: ratesLabel,
+      cardDisplayLabel: freeWithCard ? '0 zł' : undefined,
+      cardBenefitApplied: freeWithCard,
       cardStatusBadge,
       cardRuleDetail,
       cardAccepted: accepted,
@@ -157,7 +162,8 @@ export function evaluateCardPricing(
     const cardEntryCost = Math.max(0, venue.basePricePln - discountPerCard);
     const totalPln = (players - effectiveCards) * venue.basePricePln + effectiveCards * cardEntryCost;
     const savedByCardsPln = players * venue.basePricePln - totalPln;
-    const perPersonPln = effectiveCards > 0 ? cardEntryCost : venue.basePricePln;
+    const cardBenefitApplied = effectiveCards > 0 && cardEntryCost < venue.basePricePln;
+    const perPersonPln = cardBenefitApplied ? cardEntryCost : venue.basePricePln;
 
     let cardStatusBadge: string | undefined;
     let cardRuleDetail: string | undefined;
@@ -170,24 +176,27 @@ export function evaluateCardPricing(
             ? `Standard entry: ${venue.basePricePln} zł`
             : `Wejście regularne ${venue.basePricePln} zł (brak zniżki dla wybranej karty)`;
       } else if (cardEntryCost === 0) {
-        cardStatusBadge = lang === 'en' ? '0 zł with your card' : '0 zł z Twoją kartą';
-        cardRuleDetail =
+        cardStatusBadge =
           activeCard === 'multisport_plus'
             ? lang === 'en'
-              ? `Included (multiple entries) · No card: ${venue.basePricePln} zł`
-              : `W cenie karty (wiele wejść) · Bez karty: ${venue.basePricePln} zł`
+              ? 'Included (multiple entries/day)'
+              : 'W cenie karty (wiele wejść)'
             : lang === 'en'
-            ? `Included (1 entry/day) · No card: ${venue.basePricePln} zł`
-            : `W cenie karty (1 wejście/dzień) · Bez karty: ${venue.basePricePln} zł`;
+            ? 'Included (1 entry/day)'
+            : 'W cenie karty (1 wejście/dzień)';
+        cardRuleDetail =
+          lang === 'en'
+            ? `Standard entry without card: ${venue.basePricePln} zł · 0 zł with active card`
+            : `Cena wyjściowa: ${venue.basePricePln} zł · Z aktywną kartą: 0 zł`;
       } else {
         cardStatusBadge =
           lang === 'en'
-            ? `${cardEntryCost} zł with card (-${discountPerCard} zł)`
-            : `${cardEntryCost} zł z kartą (-${discountPerCard} zł)`;
+            ? `Card subsidy -${discountPerCard} zł`
+            : `Zniżka z kartą -${discountPerCard} zł`;
         cardRuleDetail =
           lang === 'en'
-            ? `Co-pay after card subsidy · No card: ${venue.basePricePln} zł`
-            : `Dopłata po rabacie · Bez karty: ${venue.basePricePln} zł`;
+            ? `Standard entry: ${venue.basePricePln} zł · With card: ${cardEntryCost} zł`
+            : `Cena wyjściowa: ${venue.basePricePln} zł · Dopłata z kartą: ${cardEntryCost} zł`;
       }
     }
 
@@ -196,7 +205,7 @@ export function evaluateCardPricing(
       totalPln,
       savedByCardsPln,
       displayLabel:
-        effectiveCards > 0
+        cardBenefitApplied
           ? cardEntryCost === 0
             ? lang === 'en'
               ? '0 zł w/ card'
@@ -205,6 +214,9 @@ export function evaluateCardPricing(
             ? `${cardEntryCost} zł w/ card`
             : `${cardEntryCost} zł z kartą`
           : `${venue.basePricePln} zł`,
+      baseDisplayLabel: `${venue.basePricePln} zł`,
+      cardDisplayLabel: cardBenefitApplied ? `${cardEntryCost} zł` : undefined,
+      cardBenefitApplied,
       cardStatusBadge,
       cardRuleDetail,
       cardAccepted: accepted,
@@ -221,6 +233,7 @@ export function evaluateCardPricing(
   const perPersonPln = Math.round(totalPln / players);
   const rawPerPerson = Math.round(venue.basePricePln / players);
   const withCardPerPerson = accepted && discountPerCard > 0 ? Math.max(0, rawPerPerson - discountPerCard) : rawPerPerson;
+  const cardBenefitApplied = accepted && discountPerCard > 0 && effectiveCards > 0;
 
   let cardStatusBadge: string | undefined;
   let cardRuleDetail: string | undefined;
@@ -256,6 +269,12 @@ export function evaluateCardPricing(
     totalPln,
     savedByCardsPln,
     displayLabel: `${perPersonPln} zł / ${lang === 'en' ? 'pp' : 'os.'}`,
+    baseDisplayLabel: `${rawPerPerson} zł / ${lang === 'en' ? 'pp' : 'os.'}`,
+    baseTotalPln: venue.basePricePln,
+    cardDisplayLabel: cardBenefitApplied
+      ? `${perPersonPln} zł / ${lang === 'en' ? 'pp' : 'os.'}`
+      : undefined,
+    cardBenefitApplied,
     cardStatusBadge,
     cardRuleDetail,
     cardAccepted: accepted && discountPerCard > 0,
