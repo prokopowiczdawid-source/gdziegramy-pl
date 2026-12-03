@@ -704,6 +704,7 @@ body {
 
 .drawer-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
   align-items: center;
 }
@@ -1058,6 +1059,31 @@ body {
 
 .split-cost-box.is-card strong {
   color: #15803d;
+}
+
+.form-field-lbl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.form-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: var(--accent);
 }
 
 @media (max-width: 960px) {

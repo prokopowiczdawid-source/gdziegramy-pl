@@ -51,6 +51,7 @@ interface Props {
   onChangeSquad: (next: SquadSettings) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onOpenAddVenue: () => void;
 }
 
 export const TopOmnibar: React.FC<Props> = ({
@@ -65,7 +66,8 @@ export const TopOmnibar: React.FC<Props> = ({
   squad,
   onChangeSquad,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  onOpenAddVenue
 }) => {
   const [openMenu, setOpenMenu] = useState<'street' | 'date' | 'squad' | null>(null);
   const [streetInput, setStreetInput] = useState('');
@@ -636,8 +638,18 @@ export const TopOmnibar: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Clean Minimalist Right Controls: Indoor + PL|EN + Theme */}
+        {/* Clean Minimalist Right Controls: +Add + Indoor + PL|EN + Theme */}
         <div className="header-actions">
+          <button
+            type="button"
+            id="addVenueTrigger"
+            className="pill-btn"
+            onClick={onOpenAddVenue}
+            title={lang === 'en' ? 'Add missing sports venue' : 'Dodaj brakujący obiekt'}
+          >
+            <span>{t.addVenueBtn}</span>
+          </button>
+
           <button
             type="button"
             id="winterQuickToggle"

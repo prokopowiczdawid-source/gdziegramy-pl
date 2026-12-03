@@ -124,7 +124,16 @@ export const UI_TEXT = {
     walkInBadge: 'Wejście z ulicy',
     rentalBadge: 'Sprzęt na miejscu',
     enBadge: 'EN OK',
-    freeParkingBadge: 'Darmowy parking'
+    freeParkingBadge: 'Darmowy parking',
+    googlePhotosBtn: 'Zdjęcia i wizytówka Google',
+    googlePhotosShort: 'Zdjęcia Google',
+    claimVenueLink: 'Jesteś właścicielem? Zaktualizuj grafik lub zdjęcia',
+    addVenueBtn: '+ Dodaj obiekt',
+    submitModalEyebrow: 'Rozbudowa bazy · GdzieGramy.pl',
+    submitModalTitleNew: 'Dodaj brakujący obiekt sportowy',
+    submitModalTitleClaim: 'Zgłoś aktualizację lub przejmij wizytówkę',
+    submitSuccessBtn: '✓ Dodano na mapę (podgląd) i skopiowano zgłoszenie',
+    submitActionBtn: 'Dodaj na mapę i skopiuj zgłoszenie'
   },
   en: {
     where: 'Where · City / Street',
@@ -172,6 +181,15 @@ export const UI_TEXT = {
     walkInBadge: 'Walk-in OK',
     rentalBadge: 'Gear rental',
     enBadge: 'EN spoken',
-    freeParkingBadge: 'Free parking'
+    freeParkingBadge: 'Free parking',
+    googlePhotosBtn: 'Google Photos & Profile',
+    googlePhotosShort: 'Google Photos',
+    claimVenueLink: 'Own this venue? Update schedule & photos',
+    addVenueBtn: '+ Add venue',
+    submitModalEyebrow: 'Community & Venue Owners · GdzieGramy.pl',
+    submitModalTitleNew: 'Add a missing sports venue',
+    submitModalTitleClaim: 'Update info or claim this venue',
+    submitSuccessBtn: '✓ Added to map preview & copied request',
+    submitActionBtn: 'Add to map & copy submission'
   }
 } as const;

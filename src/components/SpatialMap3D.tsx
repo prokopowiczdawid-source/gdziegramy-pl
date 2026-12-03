@@ -388,8 +388,10 @@ export const SpatialMap3D: React.FC<Props> = ({
           : `${price.perPersonPln} zł`;
 
       const unitSuffix = lang === 'en' ? '/pp' : '/os.';
+      const selectedLabelText =
+        label === '0 zł' || isOsm ? label : `${label}${unitSuffix}`;
       el.innerHTML = isSelected
-        ? `<span>${label === '0 zł' ? '0 zł' : `${label}${unitSuffix}`}</span><span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
+        ? `<span>${selectedLabelText}</span><span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
         : `<span class="spatial-pin-dot"></span><span>${label}</span>`;
 
       el.addEventListener('click', (ev) => {

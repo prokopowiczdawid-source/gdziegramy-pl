@@ -69,6 +69,8 @@ function makeRegionalVenue(v: {
   color: string;
   rental?: boolean;
   en?: boolean;
+  photo?: string;
+  photoSource?: string;
 }): Venue {
   return {
     id: v.id,
@@ -79,8 +81,8 @@ function makeRegionalVenue(v: {
     address: v.address,
     lat: v.lat,
     lng: v.lng,
-    realPhotoUrl: null,
-    photoSourceLabel: `${v.city} · ${v.address}`,
+    realPhotoUrl: v.photo ?? null,
+    photoSourceLabel: v.photoSource ?? `${v.city} · ${v.address}`,
     officialUrl: v.officialUrl,
     sports: v.sports,
     indoor: v.indoor ?? true,
@@ -239,7 +241,9 @@ export const TOP_20_REGIONAL_VENUES: Venue[] = [
     reviews: 24500,
     surface: 'Basen sportowy, baseny termalne, sauny i nowoczesny klub fitness',
     phone: '+48 71 771 15 11',
-    color: '#0284c7'
+    color: '#0284c7',
+    photo: 'https://upload.wikimedia.org/wikipedia/commons/9/9f/Wroc%C5%82awski_Park_Wodny_-_Baseny_Rekreacyjne_2.jpg',
+    photoSource: 'Wikimedia Commons (CC BY-SA) · Aquapark Wrocław'
   }),
   // 4. ŁÓDŹ
   makeRegionalVenue({
@@ -311,7 +315,9 @@ export const TOP_20_REGIONAL_VENUES: Venue[] = [
     reviews: 28686,
     surface: 'Basen olimpijski 50 m (60 min gratis na karty!), aquapark i świat saun',
     phone: '+48 459 595 590',
-    color: '#0284c7'
+    color: '#0284c7',
+    photo: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Termy_Malta%C5%84skie_01.JPG/960px-Termy_Malta%C5%84skie_01.JPG',
+    photoSource: 'Wikimedia Commons (CC BY-SA) · Termy Maltańskie'
   }),
   // 6. GDAŃSK
   makeRegionalVenue({

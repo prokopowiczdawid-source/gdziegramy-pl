@@ -43,6 +43,7 @@ interface FeedProps {
   onHoverVenue: (id: string | null) => void;
   onZoom3DComplex: (id: string) => void;
   onOpenBookingModal: (venue: Venue, slot?: string) => void;
+  onOpenSubmitModal: (venue?: Venue) => void;
 }
 
 export const VenueFeedList: React.FC<FeedProps> = ({
@@ -60,7 +61,8 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   onSelectVenue,
   onHoverVenue,
   onZoom3DComplex,
-  onOpenBookingModal
+  onOpenBookingModal,
+  onOpenSubmitModal
 }) => {
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
   const [visibleCount, setVisibleCount] = React.useState(45);
@@ -188,7 +190,9 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                 <div style={{ minWidth: 0 }}>
                   <h2 className="venue-title">{venue.name}</h2>
                   <div className="venue-subline">
-                    {venue.city && venue.city !== 'Warszawa' ? `${venue.city} · ` : ''}
+                    {venue.city && venue.city !== 'Warszawa' && venue.city !== venue.district
+                      ? `${venue.city} · `
+                      : ''}
                     {venue.district} · {cleanAddress}
                   </div>
                 </div>
@@ -322,16 +326,65 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                       <span>{t.reserveOrContact}</span>
                     </button>
 
-                    <a
-                      href={venue.officialUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="pill-btn"
-                      style={{ padding: '0 10px', textDecoration: 'none' }}
-                      title={`${t.openWebsite} · ${venue.photoSourceLabel}`}
+                    {!venue.officialUrl.includes('openstreetmap.org') ? (
+                      <a
+                        href={venue.officialUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pill-btn"
+                        style={{ padding: '0 10px', textDecoration: 'none' }}
+                        title={`${t.openWebsite} · ${venue.photoSourceLabel}`}
+                      >
+                        <ExternalLink size={13} />
+                      </a>
+                    ) : (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          `${venue.name} ${venue.address}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pill-btn"
+                        style={{ padding: '0 10px', textDecoration: 'none' }}
+                        title={t.googlePhotosBtn}
+                      >
+                        <ExternalLink size={13} />
+                        <span style={{ fontSize: 11 }}>{t.googlePhotosShort}</span>
+                      </a>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 11 }}>
+                    {!venue.officialUrl.includes('openstreetmap.org') && !venue.realPhotoUrl ? (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          `${venue.name} ${venue.address}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'none' }}
+                      >
+                        {t.googlePhotosBtn} ↗
+                      </a>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenSubmitModal(venue)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        padding: 0,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: 'var(--ink-muted)',
+                        cursor: 'pointer',
+                        textDecoration: 'underline'
+                      }}
                     >
-                      <ExternalLink size={13} />
-                    </a>
+                      {t.claimVenueLink}
+                    </button>
                   </div>
                 </div>
               )}

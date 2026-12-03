@@ -206,6 +206,9 @@ export async function fetchLiveOsmVenuesNear(
       if (sports.length === 0) continue;
 
       const lowerFull = `${name} ${operator}`.toLowerCase();
+      if (/\b(decathlon|martes|intersport|gosport|go sport|4f|nike|adidas|sklep sportowy)\b/i.test(lowerFull)) {
+        continue;
+      }
       const isSchoolOrOsir =
         tags.building === 'sports_hall' ||
         lowerFull.includes('szkoł') ||
@@ -241,8 +244,25 @@ export async function fetchLiveOsmVenuesNear(
       const is24h = (tags.opening_hours || '').includes('24/7');
 
       const city = tags['addr:city'] || tags['addr:suburb'] || 'Polska';
-      const address = street ? `ul. ${street}` : operator || `${vLat.toFixed(4)}°N, ${vLng.toFixed(4)}°E`;
-      const website = tags.website || tags['contact:website'] || `https://www.openstreetmap.org/${el.type}/${el.id}`;
+      const address = street ? `ul. ${street}` : operator || `${city} · obiekt sportowy`;
+      const chainMatch = [
+        ['well fitness', 'https://www.wellfitness.pl/'],
+        ['cityfit', 'https://cityfit.pl/'],
+        ['zdrofit', 'https://zdrofit.pl/'],
+        ['just gym', 'https://justgym.pl/'],
+        ['calypso', 'https://www.calypso.com.pl/'],
+        ['fabryka formy', 'https://fabryka-formy.pl/'],
+        ['smart gym', 'https://smartgym.club/'],
+        ['my fitness', 'https://www.myfitnessplace.pl/'],
+        ['fitness academy', 'https://fitness-academy.com.pl/'],
+        ['xtreme', 'https://xtremefitness.pl/'],
+        ['mcfit', 'https://www.mcfit.com/pl/']
+      ].find(([k]) => lowerFull.includes(k));
+      const website =
+        tags.website ||
+        tags['contact:website'] ||
+        chainMatch?.[1] ||
+        `https://www.openstreetmap.org/${el.type}/${el.id}`;
       const phone = tags.phone || tags['contact:phone'] || '';
 
       const mode: Venue['pricingMode'] = isPublicFree

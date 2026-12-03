@@ -27,6 +27,9 @@ import {
 import { TopOmnibar } from './components/TopOmnibar';
 import { SpatialMap3D } from './components/SpatialMap3D';
 import { VenueFeedList } from './components/VenueFeedAndSheet';
+import { SubmitVenueModal } from './components/SubmitVenueModal';
+
+const CUSTOM_VENUES_STORAGE_KEY = 'gdziegramy_custom_venues_v1';
 
 export const App: React.FC = () => {
   const [lang, setLang] = useState<LangCode>('pl');
@@ -54,9 +57,18 @@ export const App: React.FC = () => {
   const [sportOverviewTrigger, setSportOverviewTrigger] = useState(0);
   const [bakedTop20Venues, setBakedTop20Venues] = useState<Venue[]>([]);
   const [liveOsmVenues, setLiveOsmVenues] = useState<Venue[]>([]);
+  const [customVenues, setCustomVenues] = useState<Venue[]>(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_VENUES_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Venue[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [fullScreenMap, setFullScreenMap] = useState(false);
 
   const [bookingModal, setBookingModal] = useState<{ venue: Venue; slot?: string } | null>(null);
+  const [submitModal, setSubmitModal] = useState<{ targetVenue?: Venue } | null>(null);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
   const inquiryRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -116,10 +128,29 @@ export const App: React.FC = () => {
     setSportOverviewTrigger((n) => n + 1);
   };
 
-  const allCombinedVenues = useMemo(
-    () => [...WARSAW_VENUES, ...bakedTop20Venues, ...liveOsmVenues],
-    [bakedTop20Venues, liveOsmVenues]
-  );
+  const handleSaveCustomVenue = (venue: Venue) => {
+    setCustomVenues((prev) => {
+      const next = [venue, ...prev.filter((p) => p.id !== venue.id)];
+      try {
+        localStorage.setItem(CUSTOM_VENUES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota
+      }
+      return next;
+    });
+    setSelectedVenueId(venue.id);
+    setPanTrigger((n) => n + 1);
+  };
+
+  const allCombinedVenues = useMemo(() => {
+    const overriddenIds = new Set(customVenues.map((c) => c.id));
+    return [
+      ...customVenues,
+      ...WARSAW_VENUES.filter((v) => !overriddenIds.has(v.id)),
+      ...bakedTop20Venues.filter((v) => !overriddenIds.has(v.id)),
+      ...liveOsmVenues.filter((v) => !overriddenIds.has(v.id))
+    ];
+  }, [customVenues, bakedTop20Venues, liveOsmVenues]);
 
   // Metro cap keeps regional views crisp (<= 35 km shows active metro cluster & neighbors like Trójmiasto/GZM)
   const effectiveMaxKm = squad.maxRadiusKm ?? 35;
@@ -245,6 +276,7 @@ export const App: React.FC = () => {
         onChangeSquad={setSquad}
         theme={theme}
         onToggleTheme={() => setTheme((cur) => (cur === 'light' ? 'dark' : 'light'))}
+        onOpenAddVenue={() => setSubmitModal({})}
       />
 
       <main className={`spatial-stage ${fullScreenMap ? 'fullscreen-map' : ''}`}>
@@ -265,6 +297,7 @@ export const App: React.FC = () => {
             onHoverVenue={setHoveredVenueId}
             onZoom3DComplex={trigger3DComplexZoom}
             onOpenBookingModal={(venue, slot) => setBookingModal({ venue, slot })}
+            onOpenSubmitModal={(venue) => setSubmitModal({ targetVenue: venue })}
           />
         )}
 
@@ -319,7 +352,13 @@ export const App: React.FC = () => {
                 <Calendar size={14} style={{ color: 'var(--accent)' }} />
                 <span>
                   {t.chosenDay}: <strong>{formatFullDayName(playDate.dateIso, lang)}</strong> ·{' '}
-                  <strong>{bookingModal.slot ? `${lang === 'en' ? '' : 'godz. '}${bookingModal.slot}` : periodLabel}</strong>
+                  <strong>
+                    {bookingModal.slot
+                      ? /^[0-9]/.test(bookingModal.slot) && lang !== 'en'
+                        ? `godz. ${bookingModal.slot}`
+                        : bookingModal.slot
+                      : periodLabel}
+                  </strong>
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -374,15 +413,29 @@ export const App: React.FC = () => {
             />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 14 }}>
-              <a
-                href={bookingModal.venue.officialUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="pill-btn"
-                style={{ textDecoration: 'none' }}
-              >
-                <ExternalLink size={13} /> {t.visitWebsite}
-              </a>
+              {!bookingModal.venue.officialUrl.includes('openstreetmap.org') ? (
+                <a
+                  href={bookingModal.venue.officialUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pill-btn"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <ExternalLink size={13} /> {t.visitWebsite}
+                </a>
+              ) : (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${bookingModal.venue.name} ${bookingModal.venue.address}`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pill-btn"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <ExternalLink size={13} /> {t.googlePhotosBtn}
+                </a>
+              )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="pill-btn" onClick={() => setBookingModal(null)}>
                   {t.close}
@@ -407,6 +460,17 @@ export const App: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {submitModal && (
+        <SubmitVenueModal
+          lang={lang}
+          userOrigin={userOrigin}
+          activeSport={activeSport}
+          targetVenue={submitModal.targetVenue}
+          onClose={() => setSubmitModal(null)}
+          onAddOrUpdateVenue={handleSaveCustomVenue}
+        />
       )}
     </div>
   );
