@@ -207,7 +207,7 @@ export async function fetchLiveOsmVenuesNear(
 
       const lowerFull = `${name} ${operator}`.toLowerCase();
       if (
-        /(karting|gokart|kartnig|kartodrom|racing|pitstop|pit stop|autodrom|automobilklub|strzelnic|shooting|snajper|top shot|paintball|\basg\b|laser|bowling|kręgiel|kregiel|\bbowl\b|bilard|billboard|snooker|\bgolf\b|trampolin|linowy|escape|wrotkow|roller park|stadnin|hipodrom|kajak|żegl|marina|yacht|szach|brydż|aeroklub|rehabilit|fizjoterap|solarium|multisolar|decathlon|martes|intersport|gosport|go sport|\b4f\b|sklep sportowy)/i.test(
+        /(karting|gokart|kartnig|kartodrom|racing|pitstop|pit stop|autodrom|automobilklub|strzelnic|shooting|snajper|top shot|paintball|\basg\b|laser|bowling|kręgiel|kregiel|\bbowl\b|bilard|billboard|snooker|\bgolf\b|trampolin|linowy|escape|wrotkow|roller park|stadnin|hipodrom|kajak|żegl|marina|yacht|szach|brydż|aeroklub|rehabilit|fizjoterap|solarium|multisolar|decathlon|martes|intersport|gosport|go sport|\b4f\b|sklep sportowy|studio figura|beauty derm|^spa$|^balety$)/i.test(
           lowerFull
         ) ||
         (tags.sport && /(karting|bowling|billiards|golf|shooting|chess|bridge|archery|equestrian)/i.test(tags.sport))
@@ -263,11 +263,13 @@ export async function fetchLiveOsmVenuesNear(
         ['xtreme', 'https://xtremefitness.pl/'],
         ['mcfit', 'https://www.mcfit.com/pl/']
       ].find(([k]) => lowerFull.includes(k));
-      const website =
+      const rawSite = (
         tags.website ||
         tags['contact:website'] ||
         chainMatch?.[1] ||
-        `https://www.openstreetmap.org/${el.type}/${el.id}`;
+        `https://www.openstreetmap.org/${el.type}/${el.id}`
+      ).trim();
+      const website = /^https?:\/\//i.test(rawSite) ? rawSite : `https://${rawSite}`;
       const phone = tags.phone || tags['contact:phone'] || '';
 
       const mode: Venue['pricingMode'] = isPublicFree

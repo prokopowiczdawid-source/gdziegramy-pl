@@ -1,0 +1,31 @@
+{
+  "name": "GdzieGramy.pl — Mapa 3D Obiektów Sportowych",
+  "short_name": "GdzieGramy",
+  "description": "Znajdź hale, korty padlowe, siłownie, kluby bokserskie i pływalnie w Top 20 miastach Polski z walidacją kart MultiSport, Medicover, FitProfit i PZU Sport.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f8fa",
+  "theme_color": "#ea580c",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
