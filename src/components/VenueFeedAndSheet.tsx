@@ -44,6 +44,7 @@ interface FeedProps {
   onZoom3DComplex: (id: string) => void;
   onOpenBookingModal: (venue: Venue, slot?: string) => void;
   onOpenSubmitModal: (venue?: Venue) => void;
+  onOpenPrivacyModal?: () => void;
 }
 
 export const VenueFeedList: React.FC<FeedProps> = ({
@@ -62,7 +63,8 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   onHoverVenue,
   onZoom3DComplex,
   onOpenBookingModal,
-  onOpenSubmitModal
+  onOpenSubmitModal,
+  onOpenPrivacyModal
 }) => {
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
   const [visibleCount, setVisibleCount] = React.useState(45);
@@ -459,6 +461,40 @@ export const VenueFeedList: React.FC<FeedProps> = ({
         >
           {t.showOutdoor} ({hiddenOutdoorCount})
         </button>
+      )}
+
+      {onOpenPrivacyModal && (
+        <footer
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            padding: '10px 4px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 11,
+            color: 'var(--ink-muted)'
+          }}
+        >
+          <span>© GdzieGramy · Dane mapowe © OpenStreetMap</span>
+          <button
+            type="button"
+            onClick={onOpenPrivacyModal}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              padding: 0,
+              fontSize: 11,
+              fontWeight: 600,
+              color: 'var(--ink-secondary)',
+              textDecoration: 'underline',
+              cursor: 'pointer'
+            }}
+          >
+            {lang === 'en' ? 'Privacy & Data' : 'Prywatność i RODO'}
+          </button>
+        </footer>
       )}
     </aside>
   );

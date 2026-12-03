@@ -11,6 +11,7 @@ import type {
 import { WARSAW_VENUES } from './core/venuesData';
 import { fetchLiveOsmVenuesNear } from './core/liveOsmLoader';
 import { PRESET_STREETS, calculateTravel } from './core/geoEngine';
+import { TOP_20_POLAND_CITIES, cityToUserLocation } from './core/polandTop20Cities';
 import {
   evaluateCardPricing,
   hasEquipmentRental,
@@ -31,23 +32,78 @@ import { SubmitVenueModal } from './components/SubmitVenueModal';
 
 const CUSTOM_VENUES_STORAGE_KEY = 'gdziegramy_custom_venues_v1';
 
+const VALID_SPORT_IDS = new Set<SportId>([
+  'all',
+  'kosz',
+  'padel',
+  'pilka',
+  'siatka',
+  'rakiety',
+  'walki',
+  'fitness',
+  'joga',
+  'wspinaczka',
+  'basen',
+  'kalistenika',
+  'sezon'
+]);
+
+function normCityToken(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .trim();
+}
+
+function readInitialQueryParams(): {
+  lang: LangCode;
+  sport: SportId;
+  origin: UserLocation;
+  publicOnly: boolean;
+} {
+  if (typeof window === 'undefined') {
+    return { lang: 'pl', sport: 'kosz', origin: PRESET_STREETS[1], publicOnly: false };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const langParam = params.get('lang') === 'en' ? 'en' : 'pl';
+  const rawSport = (params.get('sport') || '').toLowerCase() as SportId;
+  const sport: SportId = VALID_SPORT_IDS.has(rawSport) ? rawSport : 'kosz';
+  const publicOnly = params.get('public') === '1' || params.get('publiczne') === '1';
+
+  const rawCity = params.get('city') || params.get('miasto') || '';
+  let origin = PRESET_STREETS[1];
+  if (rawCity) {
+    const targetNorm = normCityToken(rawCity);
+    const matched = TOP_20_POLAND_CITIES.find((c) => normCityToken(c.name) === targetNorm);
+    if (matched) {
+      origin = cityToUserLocation(matched, langParam);
+    }
+  }
+  return { lang: langParam, sport, origin, publicOnly };
+}
+
 export const App: React.FC = () => {
-  const [lang, setLang] = useState<LangCode>('pl');
+  const initialQuery = useMemo(() => readInitialQueryParams(), []);
+  const [lang, setLang] = useState<LangCode>(initialQuery.lang);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [activeSport, setActiveSport] = useState<SportId>('kosz');
-  const [userOrigin, setUserOrigin] = useState<UserLocation>(PRESET_STREETS[1]); // Warszawa · Marszałkowska 104
+  const [activeSport, setActiveSport] = useState<SportId>(initialQuery.sport);
+  const [userOrigin, setUserOrigin] = useState<UserLocation>(initialQuery.origin);
   const [playDate, setPlayDate] = useState<PlayDateFilter>(() => getDefaultWeekendPlayDate());
   const [squad, setSquad] = useState<SquadSettings>({
     players: 6,
     sportCards: 3,
     activeCard: 'multisport_plus',
     onlyCardAccepted: false,
-    winterIndoorOnly: true,
+    winterIndoorOnly: initialQuery.publicOnly || initialQuery.sport === 'kalistenika' ? false : true,
     maxRadiusKm: null,
     sosOnly: false,
     equipmentRentalOnly: false,
-    englishFriendlyOnly: false
+    englishFriendlyOnly: false,
+    publicFreeOnly: initialQuery.publicOnly
   });
+  const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
 
   // Start with no pre-opened card so map and feed open 100% clean & unobstructed
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
@@ -85,6 +141,26 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    if (userOrigin.cityName && userOrigin.cityName !== 'Warszawa') {
+      params.set('city', userOrigin.cityName);
+    } else if (userOrigin.source === 'city' && userOrigin.cityName === 'Warszawa') {
+      params.set('city', 'Warszawa');
+    }
+    if (activeSport !== 'kosz') params.set('sport', activeSport);
+    if (squad.publicFreeOnly) params.set('public', '1');
+    if (lang === 'en') params.set('lang', 'en');
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    try {
+      window.history.replaceState(null, '', nextUrl);
+    } catch {
+      // Ignore sandbox history restrictions
+    }
+  }, [userOrigin.cityName, userOrigin.source, activeSport, squad.publicFreeOnly, lang]);
 
   // Load instant offline Geofabrik OSM database (1,712 verified venues across Top 20 Polish cities)
   useEffect(() => {
@@ -306,6 +382,7 @@ export const App: React.FC = () => {
             onZoom3DComplex={trigger3DComplexZoom}
             onOpenBookingModal={(venue, slot) => setBookingModal({ venue, slot })}
             onOpenSubmitModal={(venue) => setSubmitModal({ targetVenue: venue })}
+            onOpenPrivacyModal={() => setPrivacyModalOpen(true)}
           />
         )}
 
@@ -499,6 +576,46 @@ export const App: React.FC = () => {
           onClose={() => setSubmitModal(null)}
           onAddOrUpdateVenue={handleSaveCustomVenue}
         />
+      )}
+
+      {privacyModalOpen && (
+        <div className="modal-backdrop" onClick={() => setPrivacyModalOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              {lang === 'en' ? 'Privacy & Data Sources' : 'Prywatność, RODO i Źródła Danych'}
+            </div>
+            <h3 style={{ margin: '6px 0 10px', fontSize: 18 }}>
+              {lang === 'en' ? 'How GdzieGramy works' : 'Jak działają dane w GdzieGramy'}
+            </h3>
+            <div style={{ fontSize: 13, color: 'var(--ink-secondary)', display: 'grid', gap: 10, lineHeight: 1.55 }}>
+              <p style={{ margin: 0 }}>
+                {lang === 'en'
+                  ? '1. Your location & GPS stay strictly in your browser — we do not log or track your coordinates on any backend server, and we use zero advertising cookies.'
+                  : '1. Twoja lokalizacja GPS i wpisany adres są przetwarzane wyłącznie lokalnie w Twojej przeglądarce. Nie zapisujemy ich na żadnym serwerze ani nie używamy ciasteczek reklamowych.'}
+              </p>
+              <p style={{ margin: 0 }}>
+                {lang === 'en'
+                  ? '2. Map tiles and street search use OpenFreeMap, OpenStreetMap (ODbL), Photon, and Nominatim.'
+                  : '2. Podkłady mapowe oraz wyszukiwarka ulic korzystają z OpenFreeMap, OpenStreetMap (licencja ODbL), Photon i Nominatim.'}
+              </p>
+              <p style={{ margin: 0 }}>
+                {lang === 'en'
+                  ? '3. Chain entry prices (Zdrofit, CityFit, Well Fitness, Energy Fitness) come from official public rate sheets; venues marked "See rates" link directly to club listings. Public parks & outdoor courts marked in green are free municipal spaces.'
+                  : '3. Ceny sieci (np. Zdrofit, CityFit, Well Fitness, Energy Fitness) oraz obiektów katalogowych pochodzą z oficjalnych cenników, a pozostałe obiekty z OSM pokazują „Wg cennika”. Obiekty zielone („Publiczne · 0 zł”) to ogólnodostępne boiska parkowe i siłownie pod chmurką.'}
+              </p>
+              <p style={{ margin: 0 }}>
+                {lang === 'en'
+                  ? '4. Venues added via "+ Add venue" are stored locally in your browser (localStorage).'
+                  : '4. Obiekty dodane przez „+ Dodaj obiekt” zapisują się lokalnie w pamięci Twojej przeglądarki (localStorage).'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+              <button type="button" className="pill-btn accent" onClick={() => setPrivacyModalOpen(false)}>
+                {t.close}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
