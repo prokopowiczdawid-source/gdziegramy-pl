@@ -133,10 +133,11 @@ export const VenueFeedList: React.FC<FeedProps> = ({
         const rentalOk = hasEquipmentRental(venue);
         const englishOk = isEnglishFriendlyVenue(venue);
 
-        const cleanAddress = venue.address.replace(
-          /,?\s*\d{2}-\d{3}\s+[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż-]+/i,
-          ''
-        );
+        const cityEscaped = (venue.city || 'Warszawa').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const cleanAddress = venue.address
+          .replace(new RegExp(`,?\\s*(?:\\d{2}-\\d{3}\\s+)?${cityEscaped}$`, 'i'), '')
+          .replace(/,?\s*\d{2}-\d{3}\s+[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż-]+$/i, '')
+          .trim();
 
         return (
           <article

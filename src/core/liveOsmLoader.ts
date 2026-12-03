@@ -83,7 +83,7 @@ function mapOsmTagsToSports(tags: Record<string, string>, fallbackSport: SportId
     out.add('pilka');
   }
 
-  if (out.size === 0 && fallbackSport !== 'all') {
+  if (out.size === 0 && (!s || s.includes('multi')) && fallbackSport !== 'all') {
     out.add(fallbackSport);
   }
 
@@ -206,7 +206,12 @@ export async function fetchLiveOsmVenuesNear(
       if (sports.length === 0) continue;
 
       const lowerFull = `${name} ${operator}`.toLowerCase();
-      if (/\b(decathlon|martes|intersport|gosport|go sport|4f|nike|adidas|sklep sportowy)\b/i.test(lowerFull)) {
+      if (
+        /(karting|gokart|kartnig|kartodrom|racing|pitstop|pit stop|autodrom|automobilklub|strzelnic|shooting|snajper|top shot|paintball|\basg\b|laser|bowling|kręgiel|kregiel|\bbowl\b|bilard|billboard|snooker|\bgolf\b|trampolin|linowy|escape|wrotkow|roller park|stadnin|hipodrom|kajak|żegl|marina|yacht|szach|brydż|aeroklub|rehabilit|fizjoterap|solarium|multisolar|decathlon|martes|intersport|gosport|go sport|\b4f\b|sklep sportowy)/i.test(
+          lowerFull
+        ) ||
+        (tags.sport && /(karting|bowling|billiards|golf|shooting|chess|bridge|archery|equestrian)/i.test(tags.sport))
+      ) {
         continue;
       }
       const isSchoolOrOsir =
