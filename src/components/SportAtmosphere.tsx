@@ -78,6 +78,22 @@ export const SportCourtPatternSvg: React.FC<{ sport: SportId; className?: string
         </svg>
       );
 
+    case 'walki':
+      // Boxing Ring Ropes + MMA Octagon Center Geometry
+      return (
+        <svg viewBox="0 0 400 260" fill="none" className={className} aria-hidden="true">
+          <rect x="64" y="18" width="272" height="224" rx="8" stroke={stroke} strokeWidth="2.2" />
+          <rect x="76" y="30" width="248" height="200" rx="4" stroke={stroke} strokeWidth="1.4" strokeDasharray="6 4" />
+          <polygon points="168,54 232,54 276,98 276,162 232,206 168,206 124,162 124,98" stroke={stroke} strokeWidth="2" />
+          <circle cx="76" cy="30" r="6" fill={stroke} />
+          <circle cx="324" cy="30" r="6" fill={stroke} />
+          <circle cx="76" cy="230" r="6" fill={stroke} />
+          <circle cx="324" cy="230" r="6" fill={stroke} />
+          <line x1="76" y1="30" x2="124" y2="98" stroke={stroke} strokeWidth="1.4" />
+          <line x1="324" y1="30" x2="276" y2="98" stroke={stroke} strokeWidth="1.4" />
+        </svg>
+      );
+
     case 'fitness':
       return (
         <svg viewBox="0 0 400 260" fill="none" className={className} aria-hidden="true">
@@ -87,6 +103,23 @@ export const SportCourtPatternSvg: React.FC<{ sport: SportId; className?: string
           ))}
           {[80, 140, 200, 260, 320].map((x) => (
             <line key={x} x1={x} y1="18" x2={x} y2="242" stroke={stroke} strokeWidth="1.2" strokeDasharray="4 6" />
+          ))}
+        </svg>
+      );
+
+    case 'joga':
+      // Reformer Pilates Carriages & Harmonic Mandala Circles
+      return (
+        <svg viewBox="0 0 400 260" fill="none" className={className} aria-hidden="true">
+          {[56, 152, 248].map((x) => (
+            <g key={x}>
+              <rect x={x} y="34" width="96" height="192" rx="14" stroke={stroke} strokeWidth="1.9" />
+              <rect x={x + 12} y="68" width="72" height="96" rx="6" stroke={stroke} strokeWidth="1.4" />
+              <line x1={x + 22} y1="48" x2={x + 74} y2="48" stroke={stroke} strokeWidth="2" />
+              <line x1={x + 30} y1="164" x2={x + 30} y2="208" stroke={stroke} strokeWidth="1.3" strokeDasharray="3 3" />
+              <line x1={x + 48} y1="164" x2={x + 48} y2="208" stroke={stroke} strokeWidth="1.3" strokeDasharray="3 3" />
+              <line x1={x + 66} y1="164" x2={x + 66} y2="208" stroke={stroke} strokeWidth="1.3" strokeDasharray="3 3" />
+            </g>
           ))}
         </svg>
       );

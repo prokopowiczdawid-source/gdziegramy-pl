@@ -61,10 +61,29 @@ export const SportIcon: React.FC<{ sport: SportId; size?: number }> = ({ sport, 
         </svg>
       );
 
+    case 'walki':
+      // Boxing Glove silhouette (padded fist + thumb + wrist cuff)
+      return (
+        <svg {...props}>
+          <path d="M8 15V9.5a4.5 4.5 0 0 1 9 0V13a3 3 0 0 1-3 3H8z" />
+          <path d="M8 10.5H6.5a2 2 0 0 0-2 2v1a2.5 2.5 0 0 0 2.5 2.5H8" />
+          <rect x="7.5" y="16" width="7.5" height="4" rx="1" />
+        </svg>
+      );
+
     case 'fitness':
       return (
         <svg {...props}>
           <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
+        </svg>
+      );
+
+    case 'joga':
+      // Lotus / Mindful Balance emblem
+      return (
+        <svg {...props}>
+          <path d="M12 4.5c2.4 3.2 3.2 6.8 0 10.5-3.2-3.7-2.4-7.3 0-10.5z" />
+          <path d="M12 15c3.2-2.8 6.4-2.8 8.2-.5-1.2 3.3-4.3 5-8.2 5s-7-1.7-8.2-5c1.8-2.3 5-2.3 8.2.5z" />
         </svg>
       );
 

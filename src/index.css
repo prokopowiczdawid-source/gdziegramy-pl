@@ -71,11 +71,25 @@
   --court-line: rgba(185, 56, 21, 0.24);
 }
 
+[data-sport='walki'] {
+  --bg-canvas: hsl(348, 40%, 96.2%);
+  --accent: #be123c;
+  --accent-tint: rgba(190, 18, 60, 0.11);
+  --court-line: rgba(190, 18, 60, 0.24);
+}
+
 [data-sport='fitness'] {
   --bg-canvas: hsl(216, 22%, 95.5%);
   --accent: #1e293b;
   --accent-tint: rgba(30, 41, 59, 0.09);
   --court-line: rgba(30, 41, 59, 0.22);
+}
+
+[data-sport='joga'] {
+  --bg-canvas: hsl(266, 42%, 96.4%);
+  --accent: #7c3aed;
+  --accent-tint: rgba(124, 58, 237, 0.1);
+  --court-line: rgba(124, 58, 237, 0.23);
 }
 
 [data-sport='wspinaczka'] {
@@ -336,7 +350,7 @@ body {
 .categories-dock {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
   padding: 1px 0;
@@ -350,14 +364,14 @@ body {
   --pill-color: var(--accent);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 12px 5px 6px;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line-soft);
   background: var(--bg-subtle);
   color: var(--ink-secondary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -373,8 +387,8 @@ body {
 }
 
 .cat-pill-icon {
-  width: 25px;
-  height: 25px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--pill-color) 14%, transparent);
   color: var(--pill-color);

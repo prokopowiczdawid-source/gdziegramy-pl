@@ -47,10 +47,10 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-sport', activeSport);
   }, [activeSport]);
 
-  // Silently enrich local coverage around any Polish street (without cluttering UI with DB stats)
+  // Silently enrich local coverage per discipline (schools, OSiRs, gyms, boxing clubs across PL)
   useEffect(() => {
     let cancelled = false;
-    fetchLiveOsmVenuesNear(userOrigin.lat, userOrigin.lng, WARSAW_VENUES)
+    fetchLiveOsmVenuesNear(userOrigin.lat, userOrigin.lng, activeSport, WARSAW_VENUES)
       .then((res) => {
         if (!cancelled) setLiveOsmVenues(res);
       })
@@ -58,7 +58,7 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [userOrigin.lat, userOrigin.lng]);
+  }, [userOrigin.lat, userOrigin.lng, activeSport]);
 
   const handleSelectSport = (id: SportId) => {
     setActiveSport(id);

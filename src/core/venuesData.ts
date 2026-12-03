@@ -1,18 +1,21 @@
 import type { SportCategory, Venue } from './types';
 import { EXTRA_WARSAW_VENUES } from './venuesExtraData';
+import { COMBAT_GYM_SCHOOL_VENUES } from './venuesCombatGymSchoolData';
 
 export const SPORT_CATEGORIES: SportCategory[] = [
-  { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas 3D', surfaceLabel: 'Wszystkie nawierzchnie', accentHex: '#ea580c' },
-  { id: 'kosz', label: 'Koszykówka 5x5 & 3x3', shortLabel: 'Koszykówka', courtThemeLabel: 'Parkiet FIBA', surfaceLabel: 'Parkiet PZKosz / Tartan', accentHex: '#d9531e' },
+  { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas 3D', surfaceLabel: 'Wszystkie obiekty', accentHex: '#ea580c' },
+  { id: 'kosz', label: 'Koszykówka 5x5 & 3x3', shortLabel: 'Koszykówka', courtThemeLabel: 'Parkiet FIBA', surfaceLabel: 'Hale OSiR, Szkoły & Boiska', accentHex: '#d9531e' },
   { id: 'padel', label: 'Padel Indoor', shortLabel: 'Padel', courtThemeLabel: 'Klatka WPT 20×10', surfaceLabel: 'Mondo Supercourt', accentHex: '#1d4ed8' },
-  { id: 'pilka', label: 'Piłka nożna & Futsal', shortLabel: 'Piłka', courtThemeLabel: 'Murawa & Futsal', surfaceLabel: 'Sztuczna trawa / Hala', accentHex: '#15803d' },
-  { id: 'siatka', label: 'Siatkówka & Plażówka', shortLabel: 'Siatkówka', courtThemeLabel: 'Parkiet & Piasek', surfaceLabel: 'Hala PZPS / Plaża', accentHex: '#b45309' },
-  { id: 'rakiety', label: 'Tenis, Squash & Badminton', shortLabel: 'Rakiety', courtThemeLabel: 'Korty Rakietowe', surfaceLabel: 'Korty kryte / Balon', accentHex: '#b93815' },
-  { id: 'fitness', label: 'Siłownia & HYROX', shortLabel: 'Fitness', courtThemeLabel: 'Siłownia & Hyrox', surfaceLabel: 'Strefy mocy 24/7', accentHex: '#334155' },
+  { id: 'pilka', label: 'Piłka nożna & Futsal', shortLabel: 'Piłka', courtThemeLabel: 'Murawa & Futsal', surfaceLabel: 'Balony, Hale Szkolne & Orliki', accentHex: '#15803d' },
+  { id: 'siatka', label: 'Siatkówka & Plażówka', shortLabel: 'Siatkówka', courtThemeLabel: 'Parkiet & Piasek', surfaceLabel: 'Hale OSiR / LO / Plaża', accentHex: '#b45309' },
+  { id: 'rakiety', label: 'Tenis, Squash, Badminton & Ping-Pong', shortLabel: 'Rakiety', courtThemeLabel: 'Korty & Stoły', surfaceLabel: 'Korty kryte & Ping-Pong', accentHex: '#b93815' },
+  { id: 'walki', label: 'Boks & Sztuki Walki', shortLabel: 'Boks & Walki', courtThemeLabel: 'Ring & Maty', surfaceLabel: 'Wejście z ulicy · Ring & Worki', accentHex: '#be123c' },
+  { id: 'fitness', label: 'Siłownie 24/7 & CrossFit', shortLabel: 'Siłownia', courtThemeLabel: 'Strefy Siły', surfaceLabel: 'Kluby 24/7 & Sieciowe', accentHex: '#334155' },
+  { id: 'joga', label: 'Joga & Pilates Reformer', shortLabel: 'Joga & Pilates', courtThemeLabel: 'Reformer & Mata', surfaceLabel: 'Reformery & Studia Jogi', accentHex: '#7c3aed' },
   { id: 'wspinaczka', label: 'Bouldering & Wspinaczka', shortLabel: 'Bouldering', courtThemeLabel: 'Ścianki & Boulder', surfaceLabel: 'Panele wspinaczkowe', accentHex: '#c2410c' },
-  { id: 'basen', label: 'Basen & Saunarium', shortLabel: 'Basen', courtThemeLabel: 'Tory 50m / 25m', surfaceLabel: 'Pływalnie & Sauny', accentHex: '#0284c7' },
-  { id: 'kalistenika', label: 'Bieżnie LA & Kalistenika', shortLabel: 'Bieżnie & Workout', courtThemeLabel: 'Tartan 400m', surfaceLabel: 'Tartan & Drążki', accentHex: '#dc2626' },
-  { id: 'sezon', label: 'Lodowiska & Narty', shortLabel: 'Zima', courtThemeLabel: 'Tafla 60×30m', surfaceLabel: 'Lód & Stok', accentHex: '#0369a1' }
+  { id: 'basen', label: 'Baseny & Saunaria', shortLabel: 'Basen', courtThemeLabel: 'Tory 50m / 25m', surfaceLabel: 'Pływalnie OSiR & Uczelnie', accentHex: '#0284c7' },
+  { id: 'kalistenika', label: 'Bieżnie LA & Kalistenika', shortLabel: 'Bieżnie', courtThemeLabel: 'Tartan 400m', surfaceLabel: 'Tartan & Street Workout', accentHex: '#dc2626' },
+  { id: 'sezon', label: 'Lodowiska & Stok', shortLabel: 'Zima', courtThemeLabel: 'Tafla 60×30m', surfaceLabel: 'Lodowiska & Stok', accentHex: '#0369a1' }
 ];
 
 export const WARSAW_VENUES: Venue[] = [
@@ -547,5 +550,6 @@ export const WARSAW_VENUES: Venue[] = [
       { id: 's2', name: 'Boiska Boczne Kosza & Kalistenika', sportLabel: 'Streetball + Street Workout (0 zł)', specs: 'Oświetlenie parkowe/stadionowe', status: 'Otwarte', heightMeters: 4, color: '#15803d', offsetBox: [0, -22, 46, 16] }
     ]
   },
-  ...EXTRA_WARSAW_VENUES
+  ...EXTRA_WARSAW_VENUES,
+  ...COMBAT_GYM_SCHOOL_VENUES
 ];

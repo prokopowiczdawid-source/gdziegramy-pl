@@ -342,12 +342,16 @@ export const SpatialMap3D: React.FC<Props> = ({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
+    let openRendered = 0;
     venues.forEach((venue) => {
       const avail = evaluateVenueAvailability(venue, playDate);
       const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
 
-      // Hide closed venues from map unless explicitly selected so map stays 100% clean & relevant
+      // Hide closed venues from map unless explicitly selected
       if (!avail.isOpen && !isSelected) return;
+      // Keep 3D map crisp & uncluttered (Airbnb cap) while always showing selected/hovered venue
+      if (!isSelected && openRendered >= 48) return;
+      if (avail.isOpen) openRendered++;
 
       const price = calculatePrice(venue, squad);
       const travel = calculateTravel(userOrigin, venue);

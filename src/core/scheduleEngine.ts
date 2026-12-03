@@ -46,8 +46,7 @@ export function parseLocalIsoDate(iso: string): Date {
 
 export function getDefaultWeekendPlayDate(): PlayDateFilter {
   const now = new Date();
-  const day = now.getDay(); // 0=Sun .. 6=Sat
-  // Default to upcoming Saturday (or today if today is Saturday/Sunday)
+  const day = now.getDay();
   const offsetToSat = day === 6 || day === 0 ? 0 : 6 - day;
   const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetToSat, 12, 0, 0);
   return {
@@ -100,13 +99,36 @@ export function formatFullDayName(iso: string): string {
 
 const OPEN_24H_IDS = new Set([
   'cityfit-rondo-onz',
+  'cityfit-reduta-24h',
+  'cityfit-targowek-24h',
+  'cityfit-wiatraczna-24h',
+  'cityfit-wola-mlynarska-24h',
+  'zdrofit-ursynow-klobucka-24h',
+  'well-fitness-marsa',
   'we-are-padel-jutrzenki',
   'wts-deski-zaruskiego'
 ]);
 
+const CLOSED_ALL_WEEKEND_IDS = new Set(['fenix-fight-jagiellonska']);
+
 const CLOSED_ON_SUNDAY_IDS = new Set([
   'osir-wola-hala-reduta',
-  'osir-praga-hala-siennicka'
+  'osir-praga-hala-siennicka',
+  'wsb-ochota-bitwy',
+  'akademia-boksu-landowski',
+  'lo7-slowacki-wawelska',
+  'lo25-wawer-halna'
+]);
+
+// Combat & boutique clubs that close at 15:00–16:00 on Saturdays/Sundays
+const WEEKEND_CLOSES_AT_16_IDS = new Set([
+  'wsb-mokotow-dolna',
+  'wsb-ochota-bitwy',
+  'wsb-zoliborz-potocka',
+  'warszawski-boks-piaskowa',
+  'academia-gorila-kopernika',
+  'kb-legia-waldorffa',
+  'akademia-boksu-landowski'
 ]);
 
 const SCHOOL_BLOCKED_WEEKDAY_DAYTIME_IDS = new Set([
@@ -114,16 +136,34 @@ const SCHOOL_BLOCKED_WEEKDAY_DAYTIME_IDS = new Set([
   'osir-praga-hala-siennicka',
   'hala-saska-osir',
   'osir-bemowo-hala',
-  'osir-wola-hala-kolo'
+  'osir-wola-hala-kolo',
+  'lo7-slowacki-wawelska',
+  'sp350-bemowo-irzykowskiego',
+  'sp385-wesola-klimatyczna',
+  'lo25-wawer-halna',
+  'hala-pw-riviera-warynskiego',
+  'csir-uw-banacha',
+  'awf-warszawa-marymoncka',
+  'bos-bialoleka-strumykowa'
 ]);
 
-function slotsForPeriod(period: TimeOfDayId, custom?: Partial<Record<TimeOfDayId, string[]>>): string[] {
-  if (custom?.[period]) return custom[period]!;
+function isOsmSchoolHall(venue: Venue): boolean {
+  if (!venue.id.startsWith('osm-')) return false;
+  const n = venue.name.toLowerCase();
+  return (
+    n.includes('szkoł') ||
+    n.includes('liceum') ||
+    /\b(sp|lo|zs)\b/.test(n) ||
+    venue.categoryLabel.includes('Hala szkolna')
+  );
+}
+
+function slotsForPeriod(period: TimeOfDayId): string[] {
   switch (period) {
     case 'morning':
       return ['08:00', '09:30', '11:00'];
     case 'afternoon':
-      return ['13:00', '15:00', '16:30'];
+      return ['13:00', '14:30', '16:00'];
     case 'evening':
       return ['17:30', '19:00', '20:30'];
     case 'late':
@@ -133,7 +173,7 @@ function slotsForPeriod(period: TimeOfDayId, custom?: Partial<Record<TimeOfDayId
 
 export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter): DayAvailabilityResult {
   const dateObj = parseLocalIsoDate(filter.dateIso);
-  const dow = dateObj.getDay(); // 0 = Sun, 6 = Sat
+  const dow = dateObj.getDay();
   const isSat = dow === 6;
   const isSun = dow === 0;
   const isWeekend = isSat || isSun;
@@ -141,14 +181,14 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
   const isHoliday = PL_PUBLIC_HOLIDAYS_MMDD.has(mmdd);
   const period = filter.timeOfDay;
 
-  // 1. 24/7 Commercial Clubs
+  // 1. 24/7 Commercial Gyms & Padel Clubs
   if (OPEN_24H_IDS.has(venue.id)) {
     return {
       isOpen: true,
       statusTone: 'open',
       hoursLabel: 'Czynne 24/7',
-      reasonLabel: isHoliday ? 'Otwarte również w święta (24h)' : 'Otwarte całą dobę',
-      suggestedSlots: period === 'late' ? ['21:30', '23:00', '00:30'] : slotsForPeriod(period)
+      reasonLabel: 'Wejście o dowolnej porze doby',
+      suggestedSlots: period === 'late' ? ['Wejście 24h', '22:30', '00:00'] : ['Wejście z ulicy 24/7']
     };
   }
 
@@ -158,12 +198,56 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
       isOpen: false,
       statusTone: 'closed',
       hoursLabel: 'Nieczynne (Święto)',
-      reasonLabel: 'Obiekt miejski zamknięty w dzień świąteczny',
+      reasonLabel: 'Placówka publiczna zamknięta w dzień świąteczny',
       suggestedSlots: []
     };
   }
 
-  // 3. Specific Schedule: COS Torwar Ice Rink (Public sessions only Tue/Thu evenings + Sat/Sun)
+  // 3. Clubs closed all weekend (e.g. Fenix Fight Club)
+  if (isWeekend && CLOSED_ALL_WEEKEND_IDS.has(venue.id)) {
+    return {
+      isOpen: false,
+      statusTone: 'closed',
+      hoursLabel: 'Nieczynne w weekend',
+      reasonLabel: 'Klub prowadzi treningi od poniedziałku do piątku',
+      suggestedSlots: []
+    };
+  }
+
+  // 4. Venues closed on Sundays (e.g. WSB Ochota, Landowski, VII LO, Hala Reduta, Hala Siennicka)
+  if (isSun && CLOSED_ON_SUNDAY_IDS.has(venue.id)) {
+    return {
+      isOpen: false,
+      statusTone: 'closed',
+      hoursLabel: 'Nieczynne w niedzielę',
+      reasonLabel: venue.sports.includes('walki')
+        ? 'Ta lokalizacja jest zamknięta w niedziele (sprawdź WSB Mokotów lub Żoliborz)'
+        : 'Obiekt zamknięty w niedziele — dostępny w dni powszednie i soboty',
+      suggestedSlots: []
+    };
+  }
+
+  // 5. Boxing & Combat Gyms closing at 15:00–16:00 on weekends
+  if (isWeekend && WEEKEND_CLOSES_AT_16_IDS.has(venue.id)) {
+    if (period === 'evening' || period === 'late') {
+      return {
+        isOpen: false,
+        statusTone: 'closed',
+        hoursLabel: 'W weekend do 16:00',
+        reasonLabel: 'W soboty i niedziele sala bokserska czynna w godz. 08:00–16:00',
+        suggestedSlots: []
+      };
+    }
+    return {
+      isOpen: true,
+      statusTone: 'open',
+      hoursLabel: 'Weekend 08:00–16:00',
+      reasonLabel: 'Wejście z ulicy bez zapisów',
+      suggestedSlots: period === 'morning' ? ['09:00', '10:30', 'Wejście z ulicy'] : ['12:30', '14:00', 'Wejście z ulicy']
+    };
+  }
+
+  // 6. Specific Schedule: COS Torwar Ice Rink
   if (venue.id === 'cos-torwar-lodowisko') {
     if (isWeekend) {
       if (period === 'morning' || period === 'late') {
@@ -201,40 +285,33 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
     };
   }
 
-  // 4. School / Municipal Halls closed on Sundays
-  if (isSun && CLOSED_ON_SUNDAY_IDS.has(venue.id)) {
-    return {
-      isOpen: false,
-      statusTone: 'closed',
-      hoursLabel: 'Nieczynne w niedzielę',
-      reasonLabel: 'Hala zamknięta dla najmu indywidualnego w niedziele',
-      suggestedSlots: []
-    };
-  }
-
-  // 5. Hala Bemowo Saturday league matches block
+  // 7. Hala Bemowo Saturday league matches block
   if (venue.id === 'osir-bemowo-hala' && isSat && period === 'afternoon') {
     return {
       isOpen: false,
       statusTone: 'closed',
-      hoursLabel: 'Mecz ligowy (12:00–19:00)',
-      reasonLabel: 'Parkiet zajęty przez rozgrywki ligowe — wolne po 19:30 lub w niedzielę',
+      hoursLabel: 'Mecze ligowe (12–19)',
+      reasonLabel: 'Parkiet zajęty przez rozgrywki ligowe — wolne wieczorem lub w niedzielę',
       suggestedSlots: []
     };
   }
 
-  // 6. School / OSiR Halls blocked Mon-Fri mornings & afternoons by PE classes
-  if (!isWeekend && SCHOOL_BLOCKED_WEEKDAY_DAYTIME_IDS.has(venue.id) && (period === 'morning' || period === 'afternoon')) {
+  // 8. School / University / OSiR Halls blocked Mon-Fri 08:00–16:30 by PE lessons
+  if (
+    !isWeekend &&
+    (SCHOOL_BLOCKED_WEEKDAY_DAYTIME_IDS.has(venue.id) || isOsmSchoolHall(venue)) &&
+    (period === 'morning' || period === 'afternoon')
+  ) {
     return {
       isOpen: false,
       statusTone: 'closed',
-      hoursLabel: 'Zajęte do 16:30 (Szkoły)',
-      reasonLabel: 'W dni powszednie do 16:30 lekcje WF i sekcje młodzieżowe — wolne wieczorem',
+      hoursLabel: 'Lekcje WF do 16:30',
+      reasonLabel: 'Wynajem komercyjny sal szkolnych i uczelnianych rusza po godz. 16:30 oraz w weekendy',
       suggestedSlots: []
     };
   }
 
-  // 7. Late-night (21:30+) closures
+  // 9. Late-night (21:30+) closures
   if (period === 'late') {
     const lateOpenClubs = new Set([
       'interpadel-jutrzenki',
@@ -247,6 +324,7 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
       'camp4-ursynow',
       'volt-boulderownia',
       'zdrofit-warsaw-spire',
+      'academia-gorila-kopernika',
       'monta-beach-volley',
       'wcsm-agrykola',
       'osrodek-szczesliwice-park'
@@ -256,9 +334,7 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
         isOpen: false,
         statusTone: 'closed',
         hoursLabel: isWeekend ? 'Czynne do 20:00/21:00' : 'Zamknięte po 21:30',
-        reasonLabel: isSun
-          ? 'W niedzielę obiekt zamyka się wcześniej (przed 21:30)'
-          : 'Obiekt nieczynny w godzinach nocnych (sprawdź kluby 24/7)',
+        reasonLabel: 'W godzinach nocnych otwarte są kluby 24/7 (np. CityFit, Well Fitness, We Are Padel)',
         suggestedSlots: []
       };
     }
@@ -271,44 +347,45 @@ export function evaluateVenueAvailability(venue: Venue, filter: PlayDateFilter):
     };
   }
 
-  // 8. Municipal OSiR shorter weekend evening hours (closing at 20:00 on Sunday)
-  if (venue.categoryType === 'school_osir' && isWeekend) {
+  // 10. Municipal OSiR & School Rentals on evenings & weekends
+  if (venue.categoryType === 'school_osir') {
     if (isSun && period === 'evening') {
       return {
         isOpen: true,
         statusTone: 'limited',
         hoursLabel: 'Ndz 08:00–20:00',
-        reasonLabel: 'Krótsze godziny niedzielne (do 20:00)',
-        suggestedSlots: ['17:00', '18:30']
+        reasonLabel: 'Krótsze godziny niedzielne',
+        suggestedSlots: venue.pricingMode === 'person' ? ['Wejście do 20:00'] : ['17:00', '18:30']
       };
     }
     return {
       isOpen: true,
       statusTone: venue.availabilityState === 'schedule' ? 'limited' : 'open',
-      hoursLabel: isSat ? 'Sob 08:00–21:00' : 'Ndz 08:00–20:00',
-      reasonLabel: venue.pricingMode === 'person' ? 'Wejścia indywidualne' : 'Dostępne okienka weekendowe',
-      suggestedSlots: venue.pricingMode === 'person' ? ['Wejście bez rezerwacji'] : slotsForPeriod(period)
+      hoursLabel: isWeekend ? (isSat ? 'Sob 08:00–21:00' : 'Ndz 08:00–20:00') : 'Pon–Pt po lekcjach',
+      reasonLabel: venue.pricingMode === 'person' ? 'Wejście otwarte' : 'Wynajem hali / sektora',
+      suggestedSlots: venue.pricingMode === 'person' ? ['Wejście bez zapisów'] : slotsForPeriod(period)
     };
   }
 
-  // 9. Public free outdoor tracks / street workout
+  // 11. Public free outdoor tracks / school open courts
   if (venue.pricingMode === 'free') {
     return {
       isOpen: true,
       statusTone: 'open',
-      hoursLabel: 'Otwarte (Wstęp 0 zł)',
-      reasonLabel: period === 'evening' ? 'Oświetlenie wieczorne' : 'Ogólnodostępne',
+      hoursLabel: 'Otwarte (0 zł)',
+      reasonLabel: 'Wstęp wolny',
       suggestedSlots: ['Bez rezerwacji']
     };
   }
 
-  // 10. Commercial clubs & pools open on chosen window
+  // 12. Walk-in gyms, combat clubs, yoga studios & racket clubs
+  const isWalkInPerson = venue.pricingMode === 'person';
   return {
     isOpen: true,
     statusTone: 'open',
-    hoursLabel: isWeekend ? 'Weekend 08:00–22:00' : 'Pon–Pt 06:30–22:30',
-    reasonLabel: venue.pricingMode === 'person' ? 'Wejście otwarte / Karty sportowe' : 'Rezerwacja online',
-    suggestedSlots: venue.pricingMode === 'person' ? ['Wejście płynne'] : slotsForPeriod(period)
+    hoursLabel: isWeekend ? 'Weekend 08:00–21:00' : 'Pon–Pt 06:30–22:00',
+    reasonLabel: isWalkInPerson ? 'Wejście z ulicy / Karty' : 'Rezerwacja online',
+    suggestedSlots: isWalkInPerson ? ['Wejście z ulicy'] : slotsForPeriod(period)
   };
 }
 
@@ -318,23 +395,27 @@ export function getSportContextualBadge(venue: Venue, activeSport: SportId): str
   }
   switch (activeSport) {
     case 'kosz':
-      return venue.indoor ? 'Hala koszykówki · Parkiet' : 'Boisko zewnętrzne';
+      return venue.categoryType === 'school_osir' ? 'Hala OSiR / Szkolna · Parkiet' : 'Boisko koszykówki';
     case 'padel':
-      return venue.indoor ? 'Korty padla pod dachem' : 'Korty padla';
+      return 'Korty padla pod dachem';
     case 'pilka':
-      return venue.indoor ? 'Hala futsal / Balon' : 'Murawa piłkarska';
+      return venue.indoor ? 'Hala futsal / Balon' : 'Murawa piłkarska / Orlik';
     case 'siatka':
-      return venue.indoor ? 'Hala siatkówki' : 'Boiska siatkarskie';
+      return venue.indoor ? 'Hala siatkówki · Wynajem' : 'Boiska siatkarskie';
     case 'rakiety':
-      return 'Korty rakietowe Indoor';
+      return 'Korty rakietowe & Ping-Pong';
+    case 'walki':
+      return 'Sala sportów walki · Worki & Mata';
     case 'fitness':
-      return 'Strefa siłowa & Fitness';
+      return 'Siłownia & Strefa mocy';
+    case 'joga':
+      return 'Joga & Pilates';
     case 'wspinaczka':
-      return 'Ścianka / Bouldering';
+      return 'Ścianka wspinaczkowa';
     case 'basen':
       return 'Pływalnia kryta';
     case 'kalistenika':
-      return 'Bieżnia & Street Workout';
+      return 'Bieżnia LA & Street Workout';
     case 'sezon':
       return venue.indoor ? 'Kryta tafla lodowa' : 'Lodowisko / Stok';
   }
