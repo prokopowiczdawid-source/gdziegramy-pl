@@ -78,12 +78,67 @@ export const SpatialMap3D: React.FC<Props> = ({
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const originMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [is3DPitch, setIs3DPitch] = useState(true);
+  const [viewportTick, setViewportTick] = useState(0);
+  const venuesRef = useRef(venues);
+  venuesRef.current = venues;
+  const is3DPitchRef = useRef(is3DPitch);
+  is3DPitchRef.current = is3DPitch;
+  const latestStateRef = useRef({
+    venues,
+    selectedVenue,
+    hoveredVenueId,
+    playDate,
+    squad,
+    userOrigin,
+    lang
+  });
+  latestStateRef.current = {
+    venues,
+    selectedVenue,
+    hoveredVenueId,
+    playDate,
+    squad,
+    userOrigin,
+    lang
+  };
   const [clickedSectorInfo, setClickedSectorInfo] = useState<{
     name: string;
     status: string;
   } | null>(null);
 
   const t = UI_TEXT[lang];
+
+  const getVenuePinDisplay = (
+    venue: Venue,
+    isSelected: boolean,
+    curSquad = squad,
+    curLang = lang
+  ) => {
+    const price = evaluateCardPricing(venue, curSquad, curLang);
+    const freeWithCard =
+      venue.pricingMode === 'free' ||
+      (venue.pricingMode === 'person' &&
+        price.cardAccepted &&
+        curSquad.activeCard !== 'none' &&
+        curSquad.sportCards > 0 &&
+        price.perPersonPln === 0);
+
+    const label = freeWithCard
+      ? '0 zł'
+      : price.priceVerified === false
+      ? venue.shortName.slice(0, 13)
+      : `${price.perPersonPln} zł`;
+
+    const color = isSelected
+      ? '#ea580c'
+      : freeWithCard
+      ? '#059669'
+      : price.priceVerified === false
+      ? '#0284c7'
+      : '#0f172a';
+
+    return { price, freeWithCard, label, color };
+  };
 
   const setupCustomLayers = (map: maplibregl.Map) => {
     const styleLayers = map.getStyle()?.layers || [];
@@ -189,6 +244,48 @@ export const SpatialMap3D: React.FC<Props> = ({
         }
       });
     }
+
+    if (!map.getSource('venue-all-dots')) {
+      map.addSource('venue-all-dots', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] }
+      });
+      map.addLayer({
+        id: 'venue-dots-layer',
+        type: 'circle',
+        source: 'venue-all-dots',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.5, 12.5, 6.2, 15, 8.2],
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+          'circle-opacity': 0.95
+        }
+      });
+
+      map.on('mouseenter', 'venue-dots-layer', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'venue-dots-layer', () => {
+        map.getCanvas().style.cursor = '';
+      });
+      map.on('click', 'venue-dots-layer', (e) => {
+        const feat = e.features?.[0];
+        const vid = feat?.properties?.id ? String(feat.properties.id) : '';
+        if (!vid) return;
+        onSelectVenue(vid);
+        setClickedSectorInfo(null);
+        const target = venuesRef.current.find((v) => v.id === vid);
+        if (target) {
+          map.flyTo({
+            center: [target.lng, target.lat],
+            zoom: Math.max(map.getZoom(), 14.3),
+            pitch: is3DPitchRef.current ? 54 : 0,
+            duration: 800
+          });
+        }
+      });
+    }
   };
 
   useEffect(() => {
@@ -209,6 +306,11 @@ export const SpatialMap3D: React.FC<Props> = ({
     map.on('load', () => {
       setupCustomLayers(map);
       updateDynamicGeoJSON(map);
+      setViewportTick((t) => t + 1);
+    });
+
+    map.on('moveend', () => {
+      setViewportTick((t) => t + 1);
     });
 
     const ro = new ResizeObserver(() => map.resize());
@@ -228,14 +330,20 @@ export const SpatialMap3D: React.FC<Props> = ({
     map.once('styledata', () => {
       setupCustomLayers(map);
       updateDynamicGeoJSON(map);
+      setViewportTick((t) => t + 1);
     });
   }, [theme]);
 
   const updateDynamicGeoJSON = (map: maplibregl.Map) => {
+    const cur = latestStateRef.current;
     const radiusSrc = map.getSource('origin-radius') as maplibregl.GeoJSONSource | undefined;
     if (radiusSrc) {
-      if (squad.maxRadiusKm) {
-        const ring = createGeoCirclePolygon(userOrigin.lng, userOrigin.lat, squad.maxRadiusKm);
+      if (cur.squad.maxRadiusKm) {
+        const ring = createGeoCirclePolygon(
+          cur.userOrigin.lng,
+          cur.userOrigin.lat,
+          cur.squad.maxRadiusKm
+        );
         radiusSrc.setData({
           type: 'FeatureCollection',
           features: [
@@ -252,12 +360,13 @@ export const SpatialMap3D: React.FC<Props> = ({
     }
 
     const routeSrc = map.getSource('active-route') as maplibregl.GeoJSONSource | undefined;
-    const targetVenue = venues.find((v) => v.id === hoveredVenueId) || selectedVenue;
+    const targetVenue =
+      cur.venues.find((v) => v.id === cur.hoveredVenueId) || cur.selectedVenue;
 
     if (routeSrc) {
       if (targetVenue) {
-        const midLng = (userOrigin.lng + targetVenue.lng) / 2;
-        const midLat = (userOrigin.lat + targetVenue.lat) / 2 + 0.0025;
+        const midLng = (cur.userOrigin.lng + targetVenue.lng) / 2;
+        const midLat = (cur.userOrigin.lat + targetVenue.lat) / 2 + 0.0025;
         routeSrc.setData({
           type: 'FeatureCollection',
           features: [
@@ -267,7 +376,7 @@ export const SpatialMap3D: React.FC<Props> = ({
               geometry: {
                 type: 'LineString',
                 coordinates: [
-                  [userOrigin.lng, userOrigin.lat],
+                  [cur.userOrigin.lng, cur.userOrigin.lat],
                   [midLng, midLat],
                   [targetVenue.lng, targetVenue.lat]
                 ]
@@ -282,15 +391,53 @@ export const SpatialMap3D: React.FC<Props> = ({
 
     const sectorsSrc = map.getSource('venue-sectors-3d') as maplibregl.GeoJSONSource | undefined;
     if (sectorsSrc) {
-      sectorsSrc.setData(buildVenue3DSectorsGeoJSON(venues));
+      sectorsSrc.setData(buildVenue3DSectorsGeoJSON(cur.venues));
+    }
+
+    const dotsSrc = map.getSource('venue-all-dots') as maplibregl.GeoJSONSource | undefined;
+    if (dotsSrc) {
+      const features = cur.venues
+        .filter((venue) => {
+          const isSelected =
+            cur.selectedVenue?.id === venue.id || cur.hoveredVenueId === venue.id;
+          if (isSelected) return true;
+          return evaluateVenueAvailability(venue, cur.playDate, cur.lang).isOpen;
+        })
+        .map((venue) => {
+          const isSelected =
+            cur.selectedVenue?.id === venue.id || cur.hoveredVenueId === venue.id;
+          const { color, label } = getVenuePinDisplay(
+            venue,
+            isSelected,
+            cur.squad,
+            cur.lang
+          );
+          return {
+            type: 'Feature' as const,
+            properties: {
+              id: venue.id,
+              name: venue.name,
+              label,
+              color,
+              selected: isSelected ? 1 : 0
+            },
+            geometry: {
+              type: 'Point' as const,
+              coordinates: [venue.lng, venue.lat]
+            }
+          };
+        });
+      dotsSrc.setData({ type: 'FeatureCollection', features });
     }
   };
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
-    updateDynamicGeoJSON(map);
-  }, [venues, selectedVenue, hoveredVenueId, userOrigin, squad.maxRadiusKm]);
+    if (!map) return;
+    if (map.getSource('venue-all-dots')) {
+      updateDynamicGeoJSON(map);
+    }
+  }, [venues, selectedVenue, hoveredVenueId, userOrigin, squad, playDate, lang]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -362,36 +509,68 @@ export const SpatialMap3D: React.FC<Props> = ({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    let openRendered = 0;
-    venues.forEach((venue) => {
+    const openEligible = venues.filter((venue) => {
+      const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
+      if (isSelected) return true;
+      return evaluateVenueAvailability(venue, playDate, lang).isOpen;
+    });
+
+    const bounds = map.getBounds();
+    const lngPad = bounds ? (bounds.getEast() - bounds.getWest()) * 0.12 : 0;
+    const latPad = bounds ? (bounds.getNorth() - bounds.getSouth()) * 0.12 : 0;
+
+    const inViewport = bounds
+      ? openEligible.filter((v) => {
+          if (selectedVenue?.id === v.id || hoveredVenueId === v.id) return true;
+          return (
+            v.lng >= bounds.getWest() - lngPad &&
+            v.lng <= bounds.getEast() + lngPad &&
+            v.lat >= bounds.getSouth() - latPad &&
+            v.lat <= bounds.getNorth() + latPad
+          );
+        })
+      : openEligible;
+
+    // Pick prioritized + geographically spread viewport pills (all remaining city venues still render on venue-dots-layer)
+    const MAX_DOM_PILLS = inViewport.length > 90 ? 60 : 85;
+    let pillVenues: Venue[];
+    if (inViewport.length <= MAX_DOM_PILLS) {
+      pillVenues = inViewport;
+    } else {
+      const pinnedIds = new Set<string>();
+      const out: Venue[] = [];
+      const add = (v: Venue) => {
+        if (!pinnedIds.has(v.id)) {
+          pinnedIds.add(v.id);
+          out.push(v);
+        }
+      };
+      inViewport.forEach((v) => {
+        if (selectedVenue?.id === v.id || hoveredVenueId === v.id) add(v);
+      });
+      inViewport.slice(0, 14).forEach(add);
+      const rest = inViewport.filter((v) => !pinnedIds.has(v.id));
+      const slotsLeft = Math.max(0, MAX_DOM_PILLS - out.length);
+      if (slotsLeft > 0 && rest.length > 0) {
+        const step = rest.length / slotsLeft;
+        for (let i = 0; i < slotsLeft; i++) {
+          const item = rest[Math.min(rest.length - 1, Math.floor(i * step))];
+          if (item) add(item);
+        }
+      }
+      pillVenues = out;
+    }
+
+    pillVenues.forEach((venue) => {
       const avail = evaluateVenueAvailability(venue, playDate, lang);
       const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
-
-      if (!avail.isOpen && !isSelected) return;
-      if (!isSelected && openRendered >= 48) return;
-      if (avail.isOpen) openRendered++;
-
-      const price = evaluateCardPricing(venue, squad, lang);
+      const { price, label } = getVenuePinDisplay(venue, isSelected);
       const travel = calculateTravel(userOrigin, venue);
 
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `spatial-pin ${isSelected ? 'is-selected' : ''} ${!avail.isOpen ? 'is-closed' : ''}`;
       el.title = `${venue.name} · ${travel.carMinutes} min`;
-
-      const freeWithCard =
-        venue.pricingMode === 'free' ||
-        (venue.pricingMode === 'person' &&
-          price.cardAccepted &&
-          squad.activeCard !== 'none' &&
-          squad.sportCards > 0 &&
-          price.perPersonPln === 0);
-
-      const label = freeWithCard
-        ? '0 zł'
-        : price.priceVerified === false
-        ? venue.shortName.slice(0, 13)
-        : `${price.perPersonPln} zł`;
 
       const unitSuffix = lang === 'en' ? '/pp' : '/os.';
       const selectedLabelText =
@@ -420,7 +599,7 @@ export const SpatialMap3D: React.FC<Props> = ({
 
       markersRef.current.push(marker);
     });
-  }, [venues, selectedVenue, hoveredVenueId, playDate, squad, userOrigin, is3DPitch, lang]);
+  }, [venues, selectedVenue, hoveredVenueId, playDate, squad, userOrigin, is3DPitch, lang, viewportTick]);
 
   const togglePitch = () => {
     const map = mapRef.current;
