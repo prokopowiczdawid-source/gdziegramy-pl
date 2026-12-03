@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://gdziegramy-pl.pages.dev/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Warszawa&amp;sport=fitness</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Warszawa&amp;sport=kosz</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Warszawa&amp;sport=padel</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Kraków</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Wrocław</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Łódź</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Poznań</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Gdańsk</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Katowice</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Szczecin</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Lublin</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Bydgoszcz</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Białystok</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Gdynia</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Rzeszów</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://gdziegramy-pl.pages.dev/?city=Toruń</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://spoceni.pl/?city=Warszawa&amp;sport=fitness</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://spoceni.pl/?city=Warszawa&amp;sport=kosz</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://spoceni.pl/?city=Warszawa&amp;sport=padel</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://spoceni.pl/?city=Kraków</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://spoceni.pl/?city=Wrocław</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://spoceni.pl/?city=Łódź</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://spoceni.pl/?city=Poznań</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://spoceni.pl/?city=Gdańsk</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://spoceni.pl/?city=Katowice</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://spoceni.pl/?city=Szczecin</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/?city=Lublin</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/?city=Bydgoszcz</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/?city=Białystok</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/?city=Gdynia</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/?city=Rzeszów</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://spoceni.pl/?city=Toruń</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
 </urlset>

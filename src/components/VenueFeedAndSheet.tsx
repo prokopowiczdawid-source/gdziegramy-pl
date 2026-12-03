@@ -477,7 +477,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
             color: 'var(--ink-muted)'
           }}
         >
-          <span>© GdzieGramy · Dane mapowe © OpenStreetMap</span>
+          <span>© Spoceni.pl · Dane mapowe © OpenStreetMap</span>
           <button
             type="button"
             onClick={onOpenPrivacyModal}

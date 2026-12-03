@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gdziegramy-pwa-v1';
+const CACHE_NAME = 'spoceni-pwa-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
