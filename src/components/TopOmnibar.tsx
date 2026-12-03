@@ -1,19 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   MapPin,
-  Search,
+  Calendar,
   Users,
   Navigation,
   Snowflake,
-  Smartphone,
-  Monitor,
   Moon,
   Sun,
-  Share2,
-  Flame
+  Search
 } from 'lucide-react';
-import type { SportId, SquadSettings, UserLocation } from '../core/types';
+import type { PlayDateFilter, SportId, SquadSettings, UserLocation } from '../core/types';
 import { PRESET_STREETS, searchPolishStreetAutocomplete } from '../core/geoEngine';
+import {
+  TIME_OF_DAY_OPTIONS,
+  formatSelectedPlayWindow,
+  getUpcomingDays
+} from '../core/scheduleEngine';
 import { SPORT_CATEGORIES } from '../core/venuesData';
 import { SportIcon } from './SportIcons';
 
@@ -22,17 +24,12 @@ interface Props {
   onSelectSport: (id: SportId) => void;
   userOrigin: UserLocation;
   onChangeOrigin: (loc: UserLocation) => void;
+  playDate: PlayDateFilter;
+  onChangePlayDate: (next: PlayDateFilter) => void;
   squad: SquadSettings;
   onChangeSquad: (next: SquadSettings) => void;
-  searchQuery: string;
-  onSearchQueryChange: (q: string) => void;
-  onSubmitNaturalQuery: () => void;
-  mobilePreview: boolean;
-  onToggleMobilePreview: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  pollCount: number;
-  onOpenPollModal: () => void;
 }
 
 export const TopOmnibar: React.FC<Props> = ({
@@ -40,23 +37,20 @@ export const TopOmnibar: React.FC<Props> = ({
   onSelectSport,
   userOrigin,
   onChangeOrigin,
+  playDate,
+  onChangePlayDate,
   squad,
   onChangeSquad,
-  searchQuery,
-  onSearchQueryChange,
-  onSubmitNaturalQuery,
-  mobilePreview,
-  onToggleMobilePreview,
   theme,
-  onToggleTheme,
-  pollCount,
-  onOpenPollModal
+  onToggleTheme
 }) => {
-  const [openMenu, setOpenMenu] = useState<'street' | 'squad' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'street' | 'date' | 'squad' | null>(null);
   const [streetInput, setStreetInput] = useState('');
   const [suggestions, setSuggestions] = useState<UserLocation[]>(PRESET_STREETS);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  const upcomingDays = getUpcomingDays(7);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -73,7 +67,7 @@ export const TopOmnibar: React.FC<Props> = ({
     const timer = setTimeout(async () => {
       const list = await searchPolishStreetAutocomplete(streetInput);
       if (active) setSuggestions(list);
-    }, 200);
+    }, 180);
     return () => {
       active = false;
       clearTimeout(timer);
@@ -82,7 +76,7 @@ export const TopOmnibar: React.FC<Props> = ({
 
   const handleUseBrowserGps = () => {
     if (!navigator.geolocation) {
-      setGpsStatus('Brak dostępu do GPS w przeglądarce — wybierz ulicę poniżej.');
+      setGpsStatus('Brak GPS w przeglądarce — wybierz ulicę poniżej.');
       return;
     }
     setGpsStatus('Namierzanie GPS...');
@@ -90,7 +84,7 @@ export const TopOmnibar: React.FC<Props> = ({
       (pos) => {
         setGpsStatus(null);
         onChangeOrigin({
-          label: 'Moja bieżąca pozycja GPS',
+          label: 'Moja lokalizacja GPS',
           streetDetail: `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E`,
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
@@ -99,7 +93,6 @@ export const TopOmnibar: React.FC<Props> = ({
         setOpenMenu(null);
       },
       () => {
-        // Graceful fallback to central Warsaw if browser blocks geolocation in iframe
         setGpsStatus(null);
         onChangeOrigin({
           label: 'ul. Chmielna 24 (Blisko mnie)',
@@ -117,57 +110,52 @@ export const TopOmnibar: React.FC<Props> = ({
   return (
     <header className="nav-header">
       <div className="nav-top-row">
-        {/* Brand */}
+        {/* Clean Brand Mark — adapts motif to active sport */}
         <a href="#top" className="brand-lockup" onClick={(e) => e.preventDefault()}>
           <div className="brand-badge">
-            <SportIcon sport="kosz" size={19} />
+            <SportIcon sport={activeSport === 'all' ? 'kosz' : activeSport} size={19} />
           </div>
           <div>
             <h1 className="brand-name">GdzieGramy</h1>
-            <span className="brand-tagline">Polska · Przestrzenny Atlas 3D</span>
           </div>
         </a>
 
-        {/* Unified 3-Segment Omnibar */}
+        {/* Minimalist 3-Segment Omnibar: GDZIE · KIEDY · EKIPA */}
         <div className="omnibar-wrap" ref={wrapRef}>
           <div className="omnibar">
-            {/* Segment 1: Blisko mnie / Street Address */}
+            {/* 1. GDZIE */}
             <button
               type="button"
               id="omnibarStreetTrigger"
               className={`omni-seg ${openMenu === 'street' ? 'active' : ''}`}
               onClick={() => setOpenMenu(openMenu === 'street' ? null : 'street')}
             >
-              <MapPin size={17} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+              <MapPin size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
               <div style={{ minWidth: 0 }}>
-                <span className="omni-label">Blisko mnie · Ulica</span>
+                <span className="omni-label">Gdzie</span>
                 <span className="omni-value">{userOrigin.label}</span>
               </div>
             </button>
 
             <div className="omni-divider" />
 
-            {/* Segment 2: Natural Intent Search */}
-            <div className="omni-seg" style={{ flex: 1, cursor: 'text' }}>
-              <div style={{ width: '100%' }}>
-                <span className="omni-label">Szukaj aktywności</span>
-                <input
-                  id="omnibarIntentInput"
-                  type="text"
-                  className="omni-search-input"
-                  value={searchQuery}
-                  onChange={(e) => onSearchQueryChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onSubmitNaturalQuery();
-                  }}
-                  placeholder="np. kosz zimą, padel, sauna..."
-                />
+            {/* 2. KIEDY (Date & Day Availability) */}
+            <button
+              type="button"
+              id="omnibarDateTrigger"
+              className={`omni-seg ${openMenu === 'date' ? 'active' : ''}`}
+              onClick={() => setOpenMenu(openMenu === 'date' ? null : 'date')}
+            >
+              <Calendar size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <span className="omni-label">Kiedy gramy</span>
+                <span className="omni-value">{formatSelectedPlayWindow(playDate)}</span>
               </div>
-            </div>
+            </button>
 
             <div className="omni-divider" />
 
-            {/* Segment 3: Squad & Sport Cards Calculator */}
+            {/* 3. EKIPA & KARTY */}
             <button
               type="button"
               id="omnibarSquadTrigger"
@@ -175,51 +163,38 @@ export const TopOmnibar: React.FC<Props> = ({
               onClick={() => setOpenMenu(openMenu === 'squad' ? null : 'squad')}
             >
               <Users size={16} style={{ color: 'var(--ink-secondary)', flexShrink: 0 }} />
-              <div>
-                <span className="omni-label">Zrzutka & Karty</span>
+              <div style={{ minWidth: 0 }}>
+                <span className="omni-label">Ekipa & Karty</span>
                 <span className="omni-value mono">
-                  {squad.players} os. · {squad.sportCards}× MS
+                  {squad.players} os.{squad.sportCards > 0 ? ` · ${squad.sportCards}× MS` : ''}
                 </span>
               </div>
             </button>
-
-            <button
-              type="button"
-              id="omnibarSearchSubmit"
-              className="omni-go-btn"
-              onClick={onSubmitNaturalQuery}
-              aria-label="Szukaj"
-            >
-              <Search size={16} />
-            </button>
           </div>
 
-          {/* Popover 1: Street / Address Search ("Blisko mnie") */}
+          {/* Popover 1: GDZIE (Street / GPS) */}
           {openMenu === 'street' && (
-            <div className="floating-popover" style={{ left: 0, width: 'min(420px, 94vw)' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
-                Wpisz ulicę lub adres, na którym jesteś
-              </div>
+            <div className="floating-popover" style={{ left: 0, width: 'min(400px, 94vw)' }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
-                  padding: '8px 12px',
+                  padding: '9px 12px',
                   borderRadius: 12,
                   background: 'var(--bg-subtle)',
                   border: '1px solid var(--line-strong)',
                   marginBottom: 10
                 }}
               >
-                <Search size={15} style={{ color: 'var(--ink-muted)' }} />
+                <Search size={15} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
                 <input
                   id="streetAutocompleteInput"
                   type="text"
                   autoFocus
                   value={streetInput}
                   onChange={(e) => setStreetInput(e.target.value)}
-                  placeholder="np. Marszałkowska 80, Puławska, Chmielna..."
+                  placeholder="Wpisz ulicę lub miasto w Polsce..."
                   style={{
                     border: 'none',
                     background: 'transparent',
@@ -233,16 +208,15 @@ export const TopOmnibar: React.FC<Props> = ({
 
               <button
                 type="button"
-                id="useMyGpsButton"
                 onClick={handleUseBrowserGps}
                 style={{
                   width: '100%',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 9,
+                  gap: 8,
                   padding: '9px 12px',
                   borderRadius: 11,
-                  border: '1px solid var(--line-strong)',
+                  border: '1px solid var(--court-line)',
                   background: 'var(--accent-tint)',
                   color: 'var(--accent)',
                   fontWeight: 700,
@@ -251,17 +225,14 @@ export const TopOmnibar: React.FC<Props> = ({
                   marginBottom: 10
                 }}
               >
-                <Navigation size={15} />
-                <span>Użyj mojej lokalizacji GPS („Blisko mnie”)</span>
+                <Navigation size={14} />
+                <span>Użyj mojej bieżącej lokalizacji GPS</span>
               </button>
               {gpsStatus && (
                 <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 8 }}>{gpsStatus}</div>
               )}
 
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
-                Podpowiedzi ulic i punktów
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {suggestions.map((loc, idx) => (
                   <button
                     key={`${loc.label}-${idx}`}
@@ -277,8 +248,7 @@ export const TopOmnibar: React.FC<Props> = ({
                       padding: '8px 10px',
                       borderRadius: 10,
                       border: 'none',
-                      background:
-                        userOrigin.label === loc.label ? 'var(--bg-subtle)' : 'transparent',
+                      background: userOrigin.label === loc.label ? 'var(--bg-subtle)' : 'transparent',
                       color: 'var(--ink-primary)',
                       cursor: 'pointer',
                       textAlign: 'left'
@@ -288,34 +258,158 @@ export const TopOmnibar: React.FC<Props> = ({
                       <div style={{ fontSize: 13, fontWeight: 600 }}>{loc.label}</div>
                       <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{loc.streetDetail}</div>
                     </div>
-                    <span style={{ fontSize: 11.5, color: 'var(--accent)', fontWeight: 600 }}>Wybierz →</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Popover 2: Squad Size, MultiSport/Medicover Cards & Winter Filter */}
-          {openMenu === 'squad' && (
-            <div className="floating-popover" style={{ right: 0, width: 'min(360px, 92vw)' }}>
-              <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
-                Kalkulator Zrzutki & Warunków Gry
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 14 }}>
-                Ceny na mapie 3D automatycznie przeliczają koszt na osobę po odjęciu kart sportowych.
+          {/* Popover 2: KIEDY (Day-of-Week, Calendar Date & Time-of-Day) */}
+          {openMenu === 'date' && (
+            <div className="floating-popover" style={{ left: '50%', transform: 'translateX(-50%)', width: 'min(430px, 94vw)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>Wybierz dzień gry</span>
+                <input
+                  type="date"
+                  value={playDate.dateIso}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onChangePlayDate({ ...playDate, dateIso: e.target.value });
+                    }
+                  }}
+                  style={{
+                    border: '1px solid var(--line-strong)',
+                    borderRadius: 8,
+                    padding: '4px 8px',
+                    fontSize: 12,
+                    fontFamily: 'inherit',
+                    background: 'var(--bg-subtle)',
+                    color: 'var(--ink-primary)',
+                    cursor: 'pointer'
+                  }}
+                />
               </div>
 
+              {/* 7-Day Quick Strip */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(7, 1fr)',
+                  gap: 5,
+                  marginBottom: 14
+                }}
+              >
+                {upcomingDays.map((d) => {
+                  const active = d.iso === playDate.dateIso;
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      onClick={() => onChangePlayDate({ ...playDate, dateIso: d.iso })}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        padding: '8px 2px',
+                        borderRadius: 11,
+                        border: active
+                          ? '1.5px solid var(--accent)'
+                          : d.isWeekend
+                          ? '1px solid var(--court-line)'
+                          : '1px solid var(--line-soft)',
+                        background: active
+                          ? 'var(--accent)'
+                          : d.isWeekend
+                          ? 'var(--accent-tint)'
+                          : 'var(--bg-subtle)',
+                        color: active ? '#fff' : 'var(--ink-primary)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <span style={{ fontSize: 11, fontWeight: 700 }}>{d.dayShort}</span>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          marginTop: 2,
+                          opacity: active ? 0.92 : 0.7
+                        }}
+                      >
+                        {d.dateShort}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 7 }}>Pora dnia</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6, marginBottom: 12 }}>
+                {TIME_OF_DAY_OPTIONS.map((opt) => {
+                  const active = playDate.timeOfDay === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onChangePlayDate({ ...playDate, timeOfDay: opt.id })}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        border: active ? '1.5px solid var(--accent)' : '1px solid var(--line-soft)',
+                        background: active ? 'var(--accent-tint)' : 'transparent',
+                        color: active ? 'var(--accent)' : 'var(--ink-primary)',
+                        fontSize: 12,
+                        fontWeight: active ? 700 : 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      <span className="mono" style={{ fontSize: 10.5, opacity: 0.75 }}>
+                        {opt.shortHours}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingTop: 10,
+                  borderTop: '1px solid var(--line-soft)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                <span>Ukryj obiekty nieczynne w tym terminie</span>
+                <input
+                  type="checkbox"
+                  checked={playDate.onlyOpen}
+                  onChange={(e) => onChangePlayDate({ ...playDate, onlyOpen: e.target.checked })}
+                  style={{ accentColor: 'var(--accent)', width: 16, height: 16, cursor: 'pointer' }}
+                />
+              </label>
+            </div>
+          )}
+
+          {/* Popover 3: EKIPA & KARTY */}
+          {openMenu === 'squad' && (
+            <div className="floating-popover" style={{ right: 0, width: 'min(330px, 92vw)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>Liczba osób w ekipie</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>Podział wynajmu hali / kortu</div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>Liczba graczy</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>Dzieli koszt hali / kortu</div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <button
                       type="button"
                       className="pill-btn"
-                      style={{ width: 32, padding: 0, justifyContent: 'center' }}
+                      style={{ width: 30, height: 30, padding: 0, justifyContent: 'center' }}
                       onClick={() => {
                         const players = Math.max(1, squad.players - 1);
                         onChangeSquad({
@@ -327,13 +421,13 @@ export const TopOmnibar: React.FC<Props> = ({
                     >
                       −
                     </button>
-                    <strong className="mono" style={{ fontSize: 14, minWidth: 26, textAlign: 'center' }}>
+                    <strong className="mono" style={{ fontSize: 14, minWidth: 22, textAlign: 'center' }}>
                       {squad.players}
                     </strong>
                     <button
                       type="button"
                       className="pill-btn"
-                      style={{ width: 32, padding: 0, justifyContent: 'center' }}
+                      style={{ width: 30, height: 30, padding: 0, justifyContent: 'center' }}
                       onClick={() => onChangeSquad({ ...squad, players: Math.min(16, squad.players + 1) })}
                     >
                       +
@@ -343,27 +437,27 @@ export const TopOmnibar: React.FC<Props> = ({
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>Karty MultiSport / Medicover</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>Uwzględnia zniżki w klubach</div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>Karty MultiSport / Medicover</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>Odlicza rabaty w klubach</div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <button
                       type="button"
                       className="pill-btn"
-                      style={{ width: 32, padding: 0, justifyContent: 'center' }}
+                      style={{ width: 30, height: 30, padding: 0, justifyContent: 'center' }}
                       onClick={() =>
                         onChangeSquad({ ...squad, sportCards: Math.max(0, squad.sportCards - 1) })
                       }
                     >
                       −
                     </button>
-                    <strong className="mono" style={{ fontSize: 14, minWidth: 26, textAlign: 'center' }}>
+                    <strong className="mono" style={{ fontSize: 14, minWidth: 22, textAlign: 'center' }}>
                       {squad.sportCards}
                     </strong>
                     <button
                       type="button"
                       className="pill-btn"
-                      style={{ width: 32, padding: 0, justifyContent: 'center' }}
+                      style={{ width: 30, height: 30, padding: 0, justifyContent: 'center' }}
                       onClick={() =>
                         onChangeSquad({
                           ...squad,
@@ -375,47 +469,19 @@ export const TopOmnibar: React.FC<Props> = ({
                     </button>
                   </div>
                 </div>
-
-                <div style={{ height: 1, background: 'var(--line-soft)', margin: '2px 0' }} />
-
-                <button
-                  type="button"
-                  className={`pill-btn ${squad.winterIndoorOnly ? 'active' : ''}`}
-                  style={{ width: '100%', justifyContent: 'space-between' }}
-                  onClick={() =>
-                    onChangeSquad({ ...squad, winterIndoorOnly: !squad.winterIndoorOnly })
-                  }
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <Snowflake size={14} /> Tylko pod dachem / balonem (Zima)
-                  </span>
-                  <span>{squad.winterIndoorOnly ? 'WŁ.' : 'WYŁ.'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`pill-btn ${squad.sosOnly ? 'active' : ''}`}
-                  style={{ width: '100%', justifyContent: 'space-between' }}
-                  onClick={() => onChangeSquad({ ...squad, sosOnly: !squad.sosOnly })}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <Flame size={14} /> Otwarte mecze („Szukają do gry”)
-                  </span>
-                  <span>{squad.sosOnly ? 'WŁ.' : 'WYŁ.'}</span>
-                </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Right Quick Actions (Mobile App Preview Switcher, Poll, Theme) */}
+        {/* Clean Minimalist Right Controls */}
         <div className="header-actions">
           <button
             type="button"
             id="winterQuickToggle"
             className={`pill-btn ${squad.winterIndoorOnly ? 'active' : ''}`}
             onClick={() => onChangeSquad({ ...squad, winterIndoorOnly: !squad.winterIndoorOnly })}
-            title="Filtr zimowy: tylko hale ogrzewane i balony"
+            title="Pokazuj tylko obiekty kryte i ogrzewane"
           >
             <Snowflake size={14} />
             <span>Pod dachem</span>
@@ -423,51 +489,36 @@ export const TopOmnibar: React.FC<Props> = ({
 
           <button
             type="button"
-            id="mobileAppPreviewToggle"
-            className={`pill-btn ${mobilePreview ? 'active' : ''}`}
-            onClick={onToggleMobilePreview}
-            title="Przełącz podgląd: Pełny Web vs Aplikacja Mobilna (Krok 2)"
-          >
-            {mobilePreview ? <Monitor size={14} /> : <Smartphone size={14} />}
-            <span>{mobilePreview ? 'Widok Web' : 'Widok App'}</span>
-          </button>
-
-          <button
-            type="button"
-            id="squadPollButton"
-            className="pill-btn accent"
-            onClick={onOpenPollModal}
-          >
-            <Share2 size={14} />
-            <span>Ankieta ({pollCount})</span>
-          </button>
-
-          <button
-            type="button"
             id="themeToggleButton"
             className="pill-btn"
-            style={{ width: 36, padding: 0, justifyContent: 'center' }}
+            style={{ width: 34, padding: 0, justifyContent: 'center' }}
             onClick={onToggleTheme}
-            aria-label="Przełącz motyw jasny / ciemny"
+            aria-label="Motyw jasny / ciemny"
           >
             {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
           </button>
         </div>
       </div>
 
-      {/* Horizontal 10 Sports Dock */}
-      <nav className="categories-dock" aria-label="10 kategorii sportowych">
-        {SPORT_CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            className={`cat-tab ${activeSport === cat.id ? 'active' : ''}`}
-            onClick={() => onSelectSport(cat.id)}
-          >
-            <SportIcon sport={cat.id} size={16} />
-            <span>{cat.shortLabel}</span>
-          </button>
-        ))}
+      {/* Tactile Sport Motifs Dock */}
+      <nav className="categories-dock" aria-label="Dyscypliny sportowe">
+        {SPORT_CATEGORIES.map((cat) => {
+          const isActive = activeSport === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              className={`cat-pill ${isActive ? 'active' : ''}`}
+              style={{ '--pill-color': cat.accentHex || '#ea580c' } as React.CSSProperties}
+              onClick={() => onSelectSport(cat.id)}
+            >
+              <span className="cat-pill-icon">
+                <SportIcon sport={cat.id} size={15} />
+              </span>
+              <span className="cat-pill-label">{cat.shortLabel}</span>
+            </button>
+          );
+        })}
       </nav>
     </header>
   );

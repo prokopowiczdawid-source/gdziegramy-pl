@@ -1,145 +1,134 @@
 :root {
-  --bg-canvas: hsl(34, 28%, 96.5%);
-  --bg-surface: hsl(0, 0%, 100%);
-  --bg-glass: rgba(255, 255, 255, 0.9);
-  --bg-subtle: hsl(34, 22%, 93.5%);
-  --bg-hover: hsl(34, 20%, 90%);
-  --ink-primary: hsl(220, 28%, 10%);
-  --ink-secondary: hsl(218, 14%, 38%);
+  --bg-canvas: hsl(32, 24%, 96.8%);
+  --bg-surface: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --bg-subtle: hsl(220, 18%, 95.2%);
+  --bg-hover: hsl(220, 16%, 91.5%);
+  --ink-primary: hsl(222, 32%, 11%);
+  --ink-secondary: hsl(218, 15%, 38%);
   --ink-muted: hsl(216, 12%, 52%);
-  --line-soft: rgba(15, 23, 42, 0.09);
-  --line-strong: rgba(15, 23, 42, 0.16);
-  --court-line: rgba(217, 83, 30, 0.16);
-  --accent: hsl(18, 76%, 48%);
-  --accent-hover: hsl(18, 76%, 42%);
-  --accent-tint: rgba(217, 83, 30, 0.11);
-  --emerald: hsl(154, 70%, 32%);
-  --emerald-tint: hsl(154, 60%, 92%);
-  --amber: hsl(34, 88%, 38%);
-  --amber-tint: hsl(36, 90%, 92%);
-  --sky: hsl(204, 82%, 38%);
-  --sky-tint: hsl(204, 85%, 93%);
+  --line-soft: rgba(15, 23, 42, 0.08);
+  --line-strong: rgba(15, 23, 42, 0.14);
+  --court-line: rgba(217, 83, 30, 0.2);
+  --accent: #d9531e;
+  --accent-hover: #be4415;
+  --accent-tint: rgba(217, 83, 30, 0.1);
+  --emerald: hsl(154, 72%, 30%);
+  --emerald-tint: hsl(154, 58%, 93%);
+  --amber: hsl(34, 88%, 36%);
+  --amber-tint: hsl(36, 90%, 93%);
+  --rose: hsl(352, 72%, 44%);
+  --rose-tint: hsl(352, 75%, 94%);
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 6px 18px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-float: 0 16px 40px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-float: 0 18px 42px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
   --radius-pill: 999px;
 }
 
-/* Dynamic Sport Court Character Palettes (Light Mode) */
+/* Sport Motif Palettes */
+[data-sport='all'] {
+  --bg-canvas: hsl(30, 26%, 96.5%);
+  --accent: #ea580c;
+  --accent-tint: rgba(234, 88, 12, 0.1);
+  --court-line: rgba(234, 88, 12, 0.22);
+}
+
 [data-sport='kosz'] {
-  --bg-canvas: hsl(28, 42%, 95.8%);
-  --bg-subtle: hsl(28, 34%, 92%);
+  --bg-canvas: hsl(26, 38%, 96%);
   --accent: #d9531e;
-  --accent-hover: #be4415;
-  --accent-tint: rgba(217, 83, 30, 0.12);
-  --court-line: rgba(217, 83, 30, 0.22);
+  --accent-tint: rgba(217, 83, 30, 0.11);
+  --court-line: rgba(217, 83, 30, 0.24);
 }
 
 [data-sport='padel'] {
-  --bg-canvas: hsl(214, 52%, 95.8%);
-  --bg-subtle: hsl(214, 42%, 91.8%);
+  --bg-canvas: hsl(216, 48%, 96.2%);
   --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-tint: rgba(29, 78, 216, 0.11);
-  --court-line: rgba(29, 78, 216, 0.22);
+  --accent-tint: rgba(29, 78, 216, 0.1);
+  --court-line: rgba(29, 78, 216, 0.24);
 }
 
 [data-sport='pilka'] {
-  --bg-canvas: hsl(142, 34%, 95.2%);
-  --bg-subtle: hsl(142, 28%, 91%);
+  --bg-canvas: hsl(144, 32%, 95.8%);
   --accent: #15803d;
-  --accent-hover: #166534;
-  --accent-tint: rgba(21, 128, 61, 0.12);
-  --court-line: rgba(21, 128, 61, 0.22);
+  --accent-tint: rgba(21, 128, 61, 0.1);
+  --court-line: rgba(21, 128, 61, 0.24);
 }
 
 [data-sport='siatka'] {
-  --bg-canvas: hsl(42, 52%, 95.5%);
-  --bg-subtle: hsl(42, 42%, 91%);
+  --bg-canvas: hsl(40, 46%, 96%);
   --accent: #b45309;
-  --accent-hover: #92400e;
-  --accent-tint: rgba(180, 83, 9, 0.12);
-  --court-line: rgba(180, 83, 9, 0.22);
+  --accent-tint: rgba(180, 83, 9, 0.11);
+  --court-line: rgba(180, 83, 9, 0.24);
 }
 
 [data-sport='rakiety'] {
-  --bg-canvas: hsl(16, 38%, 95.8%);
-  --bg-subtle: hsl(16, 30%, 91.8%);
+  --bg-canvas: hsl(16, 36%, 96.2%);
   --accent: #b93815;
-  --accent-hover: #9a2e10;
-  --accent-tint: rgba(185, 56, 21, 0.12);
-  --court-line: rgba(185, 56, 21, 0.22);
+  --accent-tint: rgba(185, 56, 21, 0.1);
+  --court-line: rgba(185, 56, 21, 0.24);
 }
 
 [data-sport='fitness'] {
-  --bg-canvas: hsl(216, 20%, 95%);
-  --bg-subtle: hsl(216, 18%, 90.5%);
+  --bg-canvas: hsl(216, 22%, 95.5%);
   --accent: #1e293b;
-  --accent-hover: #0f172a;
-  --accent-tint: rgba(30, 41, 59, 0.11);
-  --court-line: rgba(30, 41, 59, 0.2);
+  --accent-tint: rgba(30, 41, 59, 0.09);
+  --court-line: rgba(30, 41, 59, 0.22);
 }
 
 [data-sport='wspinaczka'] {
-  --bg-canvas: hsl(30, 24%, 95.5%);
-  --bg-subtle: hsl(30, 20%, 91.5%);
+  --bg-canvas: hsl(28, 30%, 96%);
   --accent: #c2410c;
-  --accent-hover: #9a3412;
-  --accent-tint: rgba(194, 65, 12, 0.12);
-  --court-line: rgba(194, 65, 12, 0.22);
+  --accent-tint: rgba(194, 65, 12, 0.1);
+  --court-line: rgba(194, 65, 12, 0.24);
 }
 
 [data-sport='basen'] {
-  --bg-canvas: hsl(198, 56%, 95.2%);
-  --bg-subtle: hsl(198, 46%, 91%);
+  --bg-canvas: hsl(199, 54%, 95.8%);
   --accent: #0284c7;
-  --accent-hover: #0369a1;
-  --accent-tint: rgba(2, 132, 199, 0.12);
+  --accent-tint: rgba(2, 132, 199, 0.11);
   --court-line: rgba(2, 132, 199, 0.24);
 }
 
 [data-sport='kalistenika'] {
-  --bg-canvas: hsl(8, 36%, 95.8%);
-  --bg-subtle: hsl(8, 28%, 91.8%);
+  --bg-canvas: hsl(6, 34%, 96.2%);
   --accent: #dc2626;
-  --accent-hover: #b91c1c;
-  --accent-tint: rgba(220, 38, 38, 0.11);
-  --court-line: rgba(220, 38, 38, 0.22);
+  --accent-tint: rgba(220, 38, 38, 0.1);
+  --court-line: rgba(220, 38, 38, 0.24);
 }
 
 [data-sport='sezon'] {
-  --bg-canvas: hsl(204, 58%, 95.8%);
-  --bg-subtle: hsl(204, 46%, 91.5%);
+  --bg-canvas: hsl(204, 54%, 96%);
   --accent: #0369a1;
-  --accent-hover: #075985;
-  --accent-tint: rgba(3, 105, 161, 0.12);
+  --accent-tint: rgba(3, 105, 161, 0.11);
   --court-line: rgba(3, 105, 161, 0.24);
 }
 
 [data-theme='dark'] {
-  --bg-canvas: hsl(220, 24%, 8%);
-  --bg-surface: hsl(220, 22%, 12%);
-  --bg-glass: rgba(18, 23, 33, 0.9);
-  --bg-subtle: hsl(220, 19%, 16%);
-  --bg-hover: hsl(220, 18%, 21%);
-  --ink-primary: hsl(210, 24%, 96%);
+  --bg-canvas: hsl(222, 26%, 8.5%);
+  --bg-surface: hsl(222, 24%, 12.5%);
+  --bg-glass: rgba(18, 24, 36, 0.88);
+  --bg-subtle: hsl(222, 20%, 16.5%);
+  --bg-hover: hsl(222, 18%, 21%);
+  --ink-primary: hsl(210, 25%, 96%);
   --ink-secondary: hsl(215, 14%, 72%);
   --ink-muted: hsl(215, 12%, 54%);
-  --line-soft: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.17);
-  --court-line: rgba(255, 255, 255, 0.13);
-  --accent: #f97316;
-  --accent-hover: #fb923c;
-  --accent-tint: rgba(249, 115, 22, 0.18);
+  --line-soft: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
   --emerald: hsl(152, 65%, 48%);
-  --emerald-tint: rgba(16, 185, 129, 0.16);
+  --emerald-tint: rgba(16, 185, 129, 0.15);
   --amber: hsl(38, 92%, 58%);
-  --amber-tint: rgba(245, 158, 11, 0.16);
-  --sky: hsl(200, 88%, 60%);
-  --sky-tint: rgba(14, 165, 233, 0.16);
+  --amber-tint: rgba(245, 158, 11, 0.15);
+  --rose: hsl(352, 82%, 66%);
+  --rose-tint: rgba(244, 63, 94, 0.16);
+}
+
+[data-theme='dark'][data-sport='fitness'] {
+  --accent: #38bdf8;
+  --accent-tint: rgba(56, 189, 248, 0.15);
+  --court-line: rgba(56, 189, 248, 0.28);
 }
 
 *, *::before, *::after {
@@ -158,7 +147,7 @@ body {
   color: var(--ink-primary);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
-  transition: background-color 0.28s ease;
+  transition: background-color 0.25s ease;
 }
 
 .mono {
@@ -171,31 +160,35 @@ body {
   flex-direction: column;
   height: 100dvh;
   background: var(--bg-canvas);
-  transition: background-color 0.28s ease;
+  transition: background-color 0.25s ease;
 }
 
-/* Header Navigation (Zero Horizontal Clipping) */
+/* Minimalist Top Header with Sport Motif Wash & Accent Border */
 .nav-header {
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--line-soft);
-  padding: 8px 14px 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 7%, var(--bg-surface)) 0%,
+    var(--bg-surface) 100%
+  );
+  border-bottom: 2px solid var(--court-line);
+  padding: 10px 18px 10px;
   z-index: 40;
   flex-shrink: 0;
+  transition: border-color 0.25s ease, background 0.25s ease;
 }
 
 .nav-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 8px;
-  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 10px;
 }
 
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   text-decoration: none;
   color: inherit;
   flex-shrink: 0;
@@ -210,55 +203,51 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 4px 12px var(--accent-tint);
   transition: background-color 0.25s ease;
 }
 
 .brand-name {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   margin: 0;
-  line-height: 1.1;
 }
 
-.brand-tagline {
-  font-size: 11px;
-  color: var(--ink-muted);
-  font-weight: 500;
-}
-
-/* Unified 3-Segment Omnibar */
+/* 3-Segment Pill Omnibar: GDZIE · KIEDY · EKIPA */
 .omnibar-wrap {
   position: relative;
-  flex: 1 1 420px;
-  max-width: 640px;
+  flex: 1 1 460px;
+  max-width: 680px;
   min-width: 0;
 }
 
 .omnibar {
   display: grid;
-  grid-template-columns: minmax(135px, 1.15fr) 1px minmax(120px, 1fr) 1px auto auto;
+  grid-template-columns: minmax(130px, 1.15fr) 1px minmax(145px, 1.1fr) 1px minmax(110px, 0.85fr);
   align-items: center;
   background: var(--bg-surface);
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-xs);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
   padding: 3px;
 }
 
 .omni-seg {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
+  gap: 8px;
+  padding: 6px 14px;
   border-radius: var(--radius-pill);
   cursor: pointer;
   border: none;
   background: transparent;
   color: inherit;
+  font-family: inherit;
   text-align: left;
   min-width: 0;
   overflow: hidden;
+  transition: background-color 0.15s ease;
 }
 
 .omni-seg:hover, .omni-seg.active {
@@ -269,7 +258,6 @@ body {
   width: 1px;
   height: 22px;
   background: var(--line-soft);
-  flex-shrink: 0;
 }
 
 .omni-label {
@@ -280,13 +268,11 @@ body {
   color: var(--ink-muted);
   display: block;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .omni-value {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -294,36 +280,9 @@ body {
   display: block;
 }
 
-.omni-search-input {
-  border: none;
-  background: transparent;
-  color: var(--ink-primary);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  outline: none;
-  width: 100%;
-  min-width: 0;
-}
-
-.omni-go-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: none;
-  background: var(--accent);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.2s ease;
-}
-
 .floating-popover {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 9px);
   background: var(--bg-surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -335,16 +294,16 @@ body {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 34px;
-  padding: 0 11px;
+  padding: 0 13px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong);
   background: var(--bg-surface);
@@ -354,7 +313,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: all 0.15s ease;
 }
 
 .pill-btn:hover {
@@ -373,45 +332,76 @@ body {
   border-color: transparent;
 }
 
+/* Tactile Sport Motif Pills Dock (All 11 fit cleanly on desktop) */
 .categories-dock {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  padding: 1px 0;
 }
 
 .categories-dock::-webkit-scrollbar {
   display: none;
 }
 
-.cat-tab {
+.cat-pill {
+  --pill-color: var(--accent);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px 10px;
-  border: none;
-  border-bottom: 2.5px solid transparent;
-  background: transparent;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-soft);
+  background: var(--bg-subtle);
   color: var(--ink-secondary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.cat-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+.cat-pill:hover {
+  background: var(--bg-surface);
+  border-color: var(--pill-color);
+  color: var(--ink-primary);
+  transform: translateY(-1px);
+}
+
+.cat-pill-icon {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pill-color) 14%, transparent);
+  color: var(--pill-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.cat-pill.active {
+  background: var(--pill-color);
+  border-color: var(--pill-color);
+  color: #ffffff;
   font-weight: 700;
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--pill-color) 32%, transparent);
 }
 
-/* Main Split Grid */
+.cat-pill.active .cat-pill-icon {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Main Split Stage */
 .spatial-stage {
   flex: 1;
   display: grid;
-  grid-template-columns: 420px 1fr;
+  grid-template-columns: 410px 1fr;
   min-height: 0;
   position: relative;
 }
@@ -420,112 +410,67 @@ body {
   grid-template-columns: 1fr;
 }
 
-.spatial-stage.mobile-preview-mode {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-canvas);
-  padding: 12px;
-}
-
-.mobile-device-shell {
-  width: 396px;
-  height: min(790px, 100%);
-  border-radius: 36px;
-  border: 7px solid hsl(220, 20%, 15%);
-  background: var(--bg-surface);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-
-/* Left Discovery Column with Court-Line Watermark Backdrop */
+/* Left Discovery Column with Subtle Architectural Court Watermark */
 .feed-pane {
   position: relative;
   background: var(--bg-canvas);
-  border-right: 1.5px solid var(--court-line);
+  border-right: 1px solid var(--line-soft);
   overflow-y: auto;
-  padding: 14px 14px 72px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  padding: 14px 14px 56px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-height: 0;
-  transition: background-color 0.28s ease, border-color 0.28s ease;
+  transition: background-color 0.25s ease;
 }
 
-/* Sport Character Court-Line Header Box */
-.court-character-banner {
-  position: relative;
-  flex-shrink: 0;
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1.5px solid var(--court-line);
-  border-radius: var(--radius-md);
-  padding: 11px 13px;
-  box-shadow: var(--shadow-xs);
+.feed-pane::-webkit-scrollbar {
+  width: 6px;
 }
 
-.court-character-banner::before,
-.court-character-banner::after {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: var(--accent);
-  border-style: solid;
+.feed-pane::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 99px;
+}
+
+.feed-ambient-watermark {
+  position: sticky;
+  top: 6px;
+  height: 0;
+  overflow: visible;
   pointer-events: none;
-}
-
-.court-character-banner::before {
-  top: 5px;
-  left: 5px;
-  border-width: 2px 0 0 2px;
-}
-
-.court-character-banner::after {
-  bottom: 5px;
-  right: 5px;
-  border-width: 0 2px 2px 0;
-}
-
-.court-banner-watermark {
-  position: absolute;
-  right: -12px;
-  top: -18px;
-  width: 185px;
-  height: 120px;
+  z-index: 0;
   color: var(--accent);
-  opacity: 0.16;
-  pointer-events: none;
+  opacity: 0.065;
+  display: flex;
+  justify-content: center;
 }
 
-.court-banner-eyebrow {
-  font-size: 10.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--accent);
+.feed-ambient-watermark svg {
+  width: 360px;
+  height: 230px;
 }
 
-/* Venue Card styled with subtle Court-Line Geometry */
+/* Clean, Minimalist Venue Card */
 .venue-card {
   position: relative;
+  z-index: 2;
   flex-shrink: 0;
   background: var(--bg-surface);
-  border: 1.5px solid var(--court-line);
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.2s ease;
 }
 
 .venue-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-card);
-  border-color: var(--accent);
+  border-color: var(--court-line);
 }
 
 .venue-card.selected {
@@ -533,9 +478,18 @@ body {
   box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-card);
 }
 
+.venue-card.is-closed-day {
+  opacity: 0.68;
+}
+
+.venue-card.is-closed-day .venue-media img,
+.venue-card.is-closed-day .blueprint-media-fallback {
+  filter: grayscale(0.45);
+}
+
 .venue-media {
   position: relative;
-  height: 148px;
+  height: 142px;
   overflow: hidden;
   background: var(--bg-subtle);
 }
@@ -546,7 +500,6 @@ body {
   object-fit: cover;
 }
 
-/* Blueprint Technical Card when venue has no open-license photo */
 .blueprint-media-fallback {
   width: 100%;
   height: 100%;
@@ -554,32 +507,20 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
   color: var(--accent);
 }
 
 .blueprint-svg-lines {
-  width: 82%;
-  height: 84%;
-  opacity: 0.65;
-}
-
-.blueprint-caption {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  border: 1px solid var(--court-line);
+  width: 80%;
+  height: 82%;
+  opacity: 0.58;
 }
 
 .media-top-badges {
   position: absolute;
-  top: 9px;
-  left: 9px;
-  right: 9px;
+  top: 10px;
+  left: 10px;
+  right: 10px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -588,9 +529,9 @@ body {
 
 .frosted-chip {
   backdrop-filter: blur(10px);
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.74);
   color: #fff;
-  padding: 3.5px 9px;
+  padding: 4px 9px;
   border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 600;
@@ -601,63 +542,159 @@ body {
 
 .media-distance-pill {
   position: absolute;
-  bottom: 9px;
-  left: 9px;
+  bottom: 10px;
+  left: 10px;
   background: rgba(255, 255, 255, 0.94);
   color: #0f172a;
-  padding: 3.5px 9px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-}
-
-.photo-source-tag {
-  position: absolute;
-  bottom: 9px;
-  right: 9px;
-  background: rgba(15, 23, 42, 0.72);
-  color: rgba(255, 255, 255, 0.92);
-  padding: 2.5px 7px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 500;
-  max-width: 52%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 
 .venue-body {
   padding: 12px 14px 13px;
   display: flex;
   flex-direction: column;
+  gap: 9px;
+}
+
+.venue-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+.venue-subline {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.venue-price {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* Day Availability & Interactive Time Slots */
+.day-avail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-}
-
-.court-dashed-divider {
-  border-top: 1.5px dashed var(--court-line);
   padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
 }
 
-.status-pill {
+.day-closed-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.avail-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 3.5px 8px;
+  border-radius: 7px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.status-live { background: var(--emerald-tint); color: var(--emerald); }
-.status-schedule { background: var(--amber-tint); color: var(--amber); }
-.status-crowd { background: var(--sky-tint); color: var(--sky); }
+.tone-open {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
 
-/* Right 3D Map Container */
+.tone-limited {
+  background: var(--amber-tint);
+  color: var(--amber);
+}
+
+.tone-closed {
+  background: var(--rose-tint);
+  color: var(--rose);
+}
+
+.closed-reason-text {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.slot-chips-wrap {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.slot-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--court-line);
+  background: var(--accent-tint);
+  color: var(--accent);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.slot-chip:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Inline Expandable Drawer (Replaces Floating Map Box) */
+.venue-inline-drawer {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--court-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drawer-specs-grid {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.spec-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.drawer-actions {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+/* Right 3D Map Container — 100% Unobstructed */
 .map-pane {
   position: relative;
   width: 100%;
@@ -682,15 +719,15 @@ body {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 12px;
   font-weight: 700;
-  border: 1.5px solid rgba(15, 23, 42, 0.18);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
   cursor: pointer;
-  transition: transform 0.14s ease, background 0.14s ease;
+  transition: transform 0.14s ease, background-color 0.14s ease;
   white-space: nowrap;
 }
 
 .spatial-pin:hover {
-  transform: translateY(-3px) scale(1.04);
+  transform: translateY(-2px) scale(1.05);
   z-index: 20;
 }
 
@@ -698,15 +735,16 @@ body {
   background: var(--accent);
   color: #ffffff;
   border-color: #ffffff;
-  transform: translateY(-4px) scale(1.07);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+  transform: translateY(-4px) scale(1.08);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.32);
   z-index: 30;
 }
 
 .spatial-pin-dot {
-  width: 7px;
-  height: 7px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
+  background: var(--accent);
 }
 
 .user-origin-beacon {
@@ -717,8 +755,8 @@ body {
 }
 
 .beacon-core {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #2563eb;
   border: 3px solid #ffffff;
@@ -728,11 +766,11 @@ body {
 
 .beacon-pulse {
   position: absolute;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: rgba(37, 99, 235, 0.28);
-  animation: pulseRing 2.1s infinite ease-out;
+  background: rgba(37, 99, 235, 0.26);
+  animation: pulseRing 2.2s infinite ease-out;
 }
 
 @keyframes pulseRing {
@@ -744,9 +782,6 @@ body {
   position: absolute;
   top: 14px;
   right: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   z-index: 25;
 }
 
@@ -759,7 +794,7 @@ body {
   padding: 4px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .ctrl-icon-btn {
@@ -770,8 +805,8 @@ body {
   background: transparent;
   color: var(--ink-primary);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -793,13 +828,8 @@ body {
   left: 14px;
   z-index: 25;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  max-width: calc(100% - 70px);
-}
-
-.mobile-device-shell .map-top-left-hud {
-  top: 52px;
 }
 
 .hud-glass-bar {
@@ -821,7 +851,7 @@ body {
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  padding: 5px 9px;
+  padding: 5px 11px;
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
@@ -831,25 +861,10 @@ body {
   color: #fff;
 }
 
-/* Compact Floating Venue Inspector cleared above bottom chat bar */
-.venue-detail-card-float {
-  position: absolute;
-  left: 14px;
-  bottom: 58px;
-  width: min(470px, calc(100% - 72px));
-  backdrop-filter: blur(18px);
-  background: var(--bg-glass);
-  border: 1.5px solid var(--court-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
-  padding: 13px 15px;
-  z-index: 26;
-}
-
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 15, 26, 0.58);
+  background: rgba(10, 15, 26, 0.55);
   backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
@@ -861,20 +876,27 @@ body {
 .modal-card {
   background: var(--bg-surface);
   color: var(--ink-primary);
-  border: 1.5px solid var(--court-line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-float);
-  max-width: 520px;
+  max-width: 490px;
   width: 100%;
   padding: 20px;
 }
 
 @media (max-width: 960px) {
+  .nav-top-row {
+    flex-wrap: wrap;
+  }
+  .omnibar-wrap {
+    order: 3;
+    flex-basis: 100%;
+    max-width: 100%;
+  }
   .spatial-stage {
     grid-template-columns: 1fr;
-    grid-template-rows: 52% 48%;
+    grid-template-rows: 48% 52%;
   }
   .map-pane { order: 1; }
-  .feed-pane { order: 2; border-right: none; border-top: 1.5px solid var(--court-line); }
-  .venue-detail-card-float { display: none; }
+  .feed-pane { order: 2; border-right: none; border-top: 1px solid var(--line-soft); }
 }

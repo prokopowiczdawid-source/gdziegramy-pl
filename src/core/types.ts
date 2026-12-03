@@ -11,12 +11,29 @@ export type SportId =
   | 'kalistenika'
   | 'sezon';
 
+export type TimeOfDayId = 'morning' | 'afternoon' | 'evening' | 'late';
+
+export interface PlayDateFilter {
+  dateIso: string; // YYYY-MM-DD
+  timeOfDay: TimeOfDayId;
+  onlyOpen: boolean;
+}
+
+export interface DayAvailabilityResult {
+  isOpen: boolean;
+  statusTone: 'open' | 'limited' | 'closed';
+  hoursLabel: string;
+  reasonLabel: string;
+  suggestedSlots: string[];
+}
+
 export interface SportCategory {
   id: SportId;
   label: string;
   shortLabel: string;
   courtThemeLabel: string;
   surfaceLabel: string;
+  accentHex?: string;
 }
 
 export interface VenueSector3D {

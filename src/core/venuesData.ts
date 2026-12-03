@@ -2,17 +2,17 @@ import type { SportCategory, Venue } from './types';
 import { EXTRA_WARSAW_VENUES } from './venuesExtraData';
 
 export const SPORT_CATEGORIES: SportCategory[] = [
-  { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas wielosportowy · 40 ośrodków + baza OSM Live', surfaceLabel: 'Wszystkie nawierzchnie' },
-  { id: 'kosz', label: 'Koszykówka 5x5 & 3x3', shortLabel: 'Koszykówka', courtThemeLabel: 'Geometria FIBA · Łuk 6,75 m & Trumna', surfaceLabel: 'Parkiet PZKosz / Tartan' },
-  { id: 'padel', label: 'Padel Indoor', shortLabel: 'Padel', courtThemeLabel: 'Klatka 20 × 10 m · Siatka & Linie serwisowe T', surfaceLabel: 'Mondo Supercourt WPT' },
-  { id: 'pilka', label: 'Piłka nożna & Futsal', shortLabel: 'Piłka & Futsal', courtThemeLabel: 'Pole karne & Koło środkowe', surfaceLabel: 'Murawa FIFA / Parkiet futsal' },
-  { id: 'siatka', label: 'Siatkówka & Plażówka', shortLabel: 'Siatkówka', courtThemeLabel: 'Siatka 2,43 m & Linia ataku 3 m', surfaceLabel: 'Parkiet PZPS / Piasek' },
-  { id: 'rakiety', label: 'Squash, Badminton & Tenis', shortLabel: 'Rakiety', courtThemeLabel: 'Linia T-kortu & Korty deblowe', surfaceLabel: 'Parkiet ASB / Maty BWF' },
-  { id: 'fitness', label: 'Siłownia & Strefy HYROX', shortLabel: 'Fitness & Hyrox', courtThemeLabel: 'Tor saneczkowy Sled Track & Strefy Mocy', surfaceLabel: 'Tartan / Guma olimpijska' },
-  { id: 'wspinaczka', label: 'Bouldering & Wspinaczka', shortLabel: 'Bouldering', courtThemeLabel: 'Wielokątne płaszczyzny przewieszeń', surfaceLabel: 'Panele sklejka + Materace 40 cm' },
-  { id: 'basen', label: 'Basen 50m & Saunarium', shortLabel: 'Basen & Sauna', courtThemeLabel: 'Tory olimpijskie 50 m & Znaki nawrotu T', surfaceLabel: 'Niecka pływacka + Sauny' },
-  { id: 'kalistenika', label: 'Kalistenika & Bieżnie LA', shortLabel: 'Kalistenika & LA', courtThemeLabel: 'Wiraż 400 m (8 torów) & Street Workout', surfaceLabel: 'Tartan Mondo (Wstęp 0 zł)' },
-  { id: 'sezon', label: 'Zima: Lodowiska Kryte', shortLabel: 'Lodowiska', courtThemeLabel: 'Tafla 60 × 30 m & Koła wznowień', surfaceLabel: 'Lód mrożony po rolbie' }
+  { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas 3D', surfaceLabel: 'Wszystkie nawierzchnie', accentHex: '#ea580c' },
+  { id: 'kosz', label: 'Koszykówka 5x5 & 3x3', shortLabel: 'Koszykówka', courtThemeLabel: 'Parkiet FIBA', surfaceLabel: 'Parkiet PZKosz / Tartan', accentHex: '#d9531e' },
+  { id: 'padel', label: 'Padel Indoor', shortLabel: 'Padel', courtThemeLabel: 'Klatka WPT 20×10', surfaceLabel: 'Mondo Supercourt', accentHex: '#1d4ed8' },
+  { id: 'pilka', label: 'Piłka nożna & Futsal', shortLabel: 'Piłka', courtThemeLabel: 'Murawa & Futsal', surfaceLabel: 'Sztuczna trawa / Hala', accentHex: '#15803d' },
+  { id: 'siatka', label: 'Siatkówka & Plażówka', shortLabel: 'Siatkówka', courtThemeLabel: 'Parkiet & Piasek', surfaceLabel: 'Hala PZPS / Plaża', accentHex: '#b45309' },
+  { id: 'rakiety', label: 'Tenis, Squash & Badminton', shortLabel: 'Rakiety', courtThemeLabel: 'Korty Rakietowe', surfaceLabel: 'Korty kryte / Balon', accentHex: '#b93815' },
+  { id: 'fitness', label: 'Siłownia & HYROX', shortLabel: 'Fitness', courtThemeLabel: 'Siłownia & Hyrox', surfaceLabel: 'Strefy mocy 24/7', accentHex: '#334155' },
+  { id: 'wspinaczka', label: 'Bouldering & Wspinaczka', shortLabel: 'Bouldering', courtThemeLabel: 'Ścianki & Boulder', surfaceLabel: 'Panele wspinaczkowe', accentHex: '#c2410c' },
+  { id: 'basen', label: 'Basen & Saunarium', shortLabel: 'Basen', courtThemeLabel: 'Tory 50m / 25m', surfaceLabel: 'Pływalnie & Sauny', accentHex: '#0284c7' },
+  { id: 'kalistenika', label: 'Bieżnie LA & Kalistenika', shortLabel: 'Bieżnie & Workout', courtThemeLabel: 'Tartan 400m', surfaceLabel: 'Tartan & Drążki', accentHex: '#dc2626' },
+  { id: 'sezon', label: 'Lodowiska & Narty', shortLabel: 'Zima', courtThemeLabel: 'Tafla 60×30m', surfaceLabel: 'Lód & Stok', accentHex: '#0369a1' }
 ];
 
 export const WARSAW_VENUES: Venue[] = [
