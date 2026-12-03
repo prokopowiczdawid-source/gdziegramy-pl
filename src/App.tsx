@@ -200,17 +200,23 @@ export const App: React.FC = () => {
         const bOpen = evaluateVenueAvailability(b, playDate, lang).isOpen ? 0 : 1;
         if (aOpen !== bOpen) return aOpen - bOpen;
 
-        const aOsm = a.id.startsWith('osm-') ? 1 : 0;
-        const bOsm = b.id.startsWith('osm-') ? 1 : 0;
-        if (aOsm !== bOsm) return aOsm - bOsm;
-
         if (activeSport !== 'all') {
           const aPrimary = a.sports[0] === activeSport ? 0 : 1;
           const bPrimary = b.sports[0] === activeSport ? 0 : 1;
           if (aPrimary !== bPrimary) return aPrimary - bPrimary;
         }
 
-        return calculateTravel(userOrigin, a).carMinutes - calculateTravel(userOrigin, b).carMinutes;
+        const da = calculateTravel(userOrigin, a).distanceKm;
+        const db = calculateTravel(userOrigin, b).distanceKm;
+        if (Math.abs(da - db) > 0.15) return da - db;
+
+        const aVerified = a.priceVerified !== false ? 0 : 1;
+        const bVerified = b.priceVerified !== false ? 0 : 1;
+        if (aVerified !== bVerified) return aVerified - bVerified;
+
+        const aOsm = a.id.startsWith('osm-') ? 1 : 0;
+        const bOsm = b.id.startsWith('osm-') ? 1 : 0;
+        return aOsm - bOsm;
       });
   }, [allCombinedVenues, activeSport, squad, effectiveMaxKm, userOrigin, playDate, lang]);
 
@@ -366,8 +372,8 @@ export const App: React.FC = () => {
                 <span>
                   {t.squadSummary}: <strong>{squad.players}</strong>{' '}
                   {squad.activeCard !== 'none' ? `(${squad.sportCards}× ${activeCardLabel})` : ''} →{' '}
-                  <strong style={{ color: 'var(--accent)' }}>{modalPrice.displayLabel}</strong>{' '}
-                  ({modalPrice.totalPln} zł {t.totalPrice})
+                  <strong style={{ color: 'var(--accent)' }}>{modalPrice.displayLabel}</strong>
+                  {modalPrice.showGroupTotal ? ` (${modalPrice.totalPln} zł ${t.totalPrice})` : ''}
                 </span>
               </div>
               {modalPrice.cardStatusBadge && (
@@ -379,7 +385,9 @@ export const App: React.FC = () => {
             </div>
 
             {/* Mixed Group BLIK Split Preview (With Card vs Without Card) */}
-            {squad.activeCard !== 'none' && bookingModal.venue.pricingMode !== 'free' && (
+            {squad.activeCard !== 'none' &&
+              bookingModal.venue.pricingMode !== 'free' &&
+              modalPrice.priceVerified !== false && (
               <div className="split-cost-grid">
                 <div className="split-cost-box is-card">
                   <span>{t.costWithCard} ({squad.sportCards})</span>

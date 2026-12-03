@@ -283,19 +283,20 @@ export async function fetchLiveOsmVenuesNear(
         ? 'person'
         : 'court';
 
-      const estPrice = isPublicFree
-        ? 0
-        : isSchoolOrOsir && mode === 'court'
-        ? 140
-        : sports.includes('padel')
-        ? 160
-        : sports.includes('walki') || sports.includes('joga')
-        ? 55
-        : sports.includes('fitness') || sports.includes('wspinaczka')
-        ? 45
-        : sports.includes('basen')
-        ? 28
-        : 160;
+      let verifiedPrice = 0;
+      let priceVerified = isPublicFree;
+      if (!isPublicFree) {
+        if (lowerFull.includes('zdrofit') || lowerFull.includes('well fitness')) {
+          verifiedPrice = 49;
+          priceVerified = true;
+        } else if (lowerFull.includes('energy fitness')) {
+          verifiedPrice = 35;
+          priceVerified = true;
+        } else if (lowerFull.includes('cityfit') && (city.toLowerCase().includes('warszaw') || city.toLowerCase().includes('kraków'))) {
+          verifiedPrice = 60;
+          priceVerified = true;
+        }
+      }
 
       const shelterBadge = is24h
         ? 'Czynne 24/7'
@@ -336,8 +337,9 @@ export async function fetchLiveOsmVenuesNear(
           : 'Dostępny obiekt lokalny w Twojej okolicy',
         nextSlots: ['Sprawdź dostępność'],
         pricingMode: mode,
-        basePricePln: estPrice,
-        multisportDiscountPln: mode === 'person' && !isPublicFree ? 30 : 0,
+        basePricePln: verifiedPrice,
+        priceVerified,
+        multisportDiscountPln: mode === 'person' && !isPublicFree ? verifiedPrice : 0,
         googleRating: null,
         googleReviewsCount: null,
         surface: tags.surface ? `Nawierzchnia: ${tags.surface}` : shelterBadge,

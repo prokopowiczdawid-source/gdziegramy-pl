@@ -84,6 +84,7 @@ export interface Venue {
   nextSlots: string[];
   pricingMode: 'court' | 'person' | 'free';
   basePricePln: number;
+  priceVerified?: boolean;
   multisportDiscountPln: number;
   acceptedCards?: Exclude<BenefitCardType, 'none'>[];
   equipmentRental?: boolean;
@@ -143,6 +144,8 @@ export interface PriceBreakdown {
   totalPln: number;
   savedByCardsPln: number;
   displayLabel: string;
+  priceVerified?: boolean;
+  showGroupTotal?: boolean;
   cardStatusBadge?: string;
   cardRuleDetail?: string;
   cardAccepted?: boolean;

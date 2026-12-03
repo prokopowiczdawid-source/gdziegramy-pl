@@ -19,6 +19,8 @@ interface CompactBakedOsm {
   sf: string; // surface
   ph: string; // phone
   u: string; // url
+  pv?: number; // verified real price available (1/0)
+  pr?: number; // verified real price PLN
 }
 
 function normalizeName(s: string): string {
@@ -47,19 +49,9 @@ function hydrateRecord(r: CompactBakedOsm): Venue {
     ? 'person'
     : 'court';
 
-  const estPrice = isPublicFree
-    ? 0
-    : isSchoolOrOsir && mode === 'court'
-    ? 140
-    : sports.includes('padel')
-    ? 160
-    : sports.includes('walki') || sports.includes('joga')
-    ? 55
-    : sports.includes('fitness') || sports.includes('wspinaczka')
-    ? 45
-    : sports.includes('basen')
-    ? 28
-    : 160;
+  // Only expose real PLN rates when verified (`r.pv === 1`) or free public court (`isPublicFree`)
+  const hasVerifiedPrice = isPublicFree || (r.pv === 1 && typeof r.pr === 'number' && r.pr > 0);
+  const verifiedPricePln = isPublicFree ? 0 : hasVerifiedPrice ? Number(r.pr) : 0;
 
   const shelterBadge = is24h
     ? 'Czynne 24/7'
@@ -101,11 +93,12 @@ function hydrateRecord(r: CompactBakedOsm): Venue {
       : 'Obiekt lokalny na mapie miasta',
     nextSlots: ['Sprawdź dostępność'],
     pricingMode: mode,
-    basePricePln: estPrice,
-    multisportDiscountPln: mode === 'person' && !isPublicFree ? 30 : 0,
+    basePricePln: verifiedPricePln,
+    priceVerified: hasVerifiedPrice,
+    multisportDiscountPln: mode === 'person' && !isPublicFree ? verifiedPricePln : 0,
     googleRating: null,
     googleReviewsCount: null,
-    surface: r.sf ? `Nawierzchnia: ${r.sf}` : shelterBadge,
+    surface: r.sf ? (r.sf.startsWith('Strefa') || r.sf.startsWith('Pełny') || r.sf.startsWith('11') || r.sf.startsWith('Siłownia') ? r.sf : `Nawierzchnia: ${r.sf}`) : shelterBadge,
     dimensions: shelterBadge,
     equipmentNote: `Dane z rejestru OpenStreetMap (${r.c})`,
     parkingInfo: r.a,

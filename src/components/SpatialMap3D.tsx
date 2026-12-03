@@ -373,23 +373,31 @@ export const SpatialMap3D: React.FC<Props> = ({
 
       const price = evaluateCardPricing(venue, squad, lang);
       const travel = calculateTravel(userOrigin, venue);
-      const isOsm = venue.id.startsWith('osm-');
 
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `spatial-pin ${isSelected ? 'is-selected' : ''} ${!avail.isOpen ? 'is-closed' : ''}`;
       el.title = `${venue.name} · ${travel.carMinutes} min`;
 
-      const label =
-        price.perPersonPln === 0
-          ? '0 zł'
-          : isOsm
-          ? venue.shortName.slice(0, 12)
-          : `${price.perPersonPln} zł`;
+      const freeWithCard =
+        venue.pricingMode === 'free' ||
+        (venue.pricingMode === 'person' &&
+          price.cardAccepted &&
+          squad.activeCard !== 'none' &&
+          squad.sportCards > 0 &&
+          price.perPersonPln === 0);
+
+      const label = freeWithCard
+        ? '0 zł'
+        : price.priceVerified === false
+        ? venue.shortName.slice(0, 13)
+        : `${price.perPersonPln} zł`;
 
       const unitSuffix = lang === 'en' ? '/pp' : '/os.';
       const selectedLabelText =
-        label === '0 zł' || isOsm ? label : `${label}${unitSuffix}`;
+        label === '0 zł' || price.priceVerified === false || venue.pricingMode === 'person'
+          ? label
+          : `${label}${unitSuffix}`;
       el.innerHTML = isSelected
         ? `<span>${selectedLabelText}</span><span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
         : `<span class="spatial-pin-dot"></span><span>${label}</span>`;

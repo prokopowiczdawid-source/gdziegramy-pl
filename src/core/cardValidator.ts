@@ -80,6 +80,8 @@ export function evaluateCardPricing(
       cardStatusBadge: lang === 'en' ? 'Public access 0 zł' : 'Wstęp bezpłatny 0 zł',
       cardRuleDetail: lang === 'en' ? 'No card needed' : 'Bez karty · wstęp otwarty',
       cardAccepted: true,
+      priceVerified: true,
+      showGroupTotal: false,
       withCardPerPersonPln: 0,
       withoutCardPerPersonPln: 0
     };
@@ -88,6 +90,56 @@ export function evaluateCardPricing(
   const activeCard = squad.activeCard;
   const accepted = isVenueCardAccepted(venue, activeCard);
   const effectiveCards = activeCard === 'none' || !accepted ? 0 : Math.min(players, squad.sportCards);
+
+  if (venue.priceVerified === false) {
+    let cardStatusBadge: string | undefined;
+    let cardRuleDetail: string | undefined;
+
+    if (activeCard !== 'none') {
+      if (!accepted) {
+        cardStatusBadge = lang === 'en' ? 'Card not accepted' : 'Karta nieobsługiwana';
+        cardRuleDetail =
+          lang === 'en'
+            ? 'Check standard rate on venue website'
+            : 'Sprawdź cennik bezpośrednio na stronie obiektu';
+      } else if (venue.pricingMode === 'person') {
+        cardStatusBadge = lang === 'en' ? '0 zł with your card' : '0 zł z Twoją kartą';
+        cardRuleDetail =
+          lang === 'en'
+            ? 'Included with card · non-card rate per venue tariff'
+            : 'Wejście w cenie karty · bez karty wg cennika obiektu';
+      } else {
+        cardStatusBadge =
+          lang === 'en' ? 'Card discount per venue tariff' : 'Zniżka karty wg cennika obiektu';
+        cardRuleDetail =
+          lang === 'en'
+            ? 'Check exact hall/court fee on venue booking page'
+            : 'Sprawdź dokładną stawkę hali/kortu w cenniku obiektu';
+      }
+    }
+
+    const freeWithCard = effectiveCards > 0 && accepted && venue.pricingMode === 'person';
+
+    return {
+      perPersonPln: 0,
+      totalPln: 0,
+      savedByCardsPln: 0,
+      displayLabel: freeWithCard
+        ? lang === 'en'
+          ? '0 zł w/ card'
+          : '0 zł z kartą'
+        : lang === 'en'
+        ? 'See rates'
+        : 'Wg cennika',
+      cardStatusBadge,
+      cardRuleDetail,
+      cardAccepted: accepted,
+      priceVerified: false,
+      showGroupTotal: false,
+      withCardPerPersonPln: 0,
+      withoutCardPerPersonPln: 0
+    };
+  }
 
   let discountPerCard = venue.multisportDiscountPln;
   if (activeCard !== 'none' && accepted && discountPerCard === 0 && venue.pricingMode === 'person') {
@@ -105,7 +157,7 @@ export function evaluateCardPricing(
     const cardEntryCost = Math.max(0, venue.basePricePln - discountPerCard);
     const totalPln = (players - effectiveCards) * venue.basePricePln + effectiveCards * cardEntryCost;
     const savedByCardsPln = players * venue.basePricePln - totalPln;
-    const perPersonPln = Math.round(totalPln / players);
+    const perPersonPln = effectiveCards > 0 ? cardEntryCost : venue.basePricePln;
 
     let cardStatusBadge: string | undefined;
     let cardRuleDetail: string | undefined;
@@ -122,11 +174,11 @@ export function evaluateCardPricing(
         cardRuleDetail =
           activeCard === 'multisport_plus'
             ? lang === 'en'
-              ? 'Included (multiple daily entries)'
-              : 'W cenie karty (wiele wejść dziennie)'
+              ? `Included (multiple entries) · No card: ${venue.basePricePln} zł`
+              : `W cenie karty (wiele wejść) · Bez karty: ${venue.basePricePln} zł`
             : lang === 'en'
-            ? 'Included (1 entry/day)'
-            : 'W cenie karty (1 wejście dziennie)';
+            ? `Included (1 entry/day) · No card: ${venue.basePricePln} zł`
+            : `W cenie karty (1 wejście/dzień) · Bez karty: ${venue.basePricePln} zł`;
       } else {
         cardStatusBadge =
           lang === 'en'
@@ -134,8 +186,8 @@ export function evaluateCardPricing(
             : `${cardEntryCost} zł z kartą (-${discountPerCard} zł)`;
         cardRuleDetail =
           lang === 'en'
-            ? `Co-pay after card subsidy`
-            : `Dopłata po rabacie karty`;
+            ? `Co-pay after card subsidy · No card: ${venue.basePricePln} zł`
+            : `Dopłata po rabacie · Bez karty: ${venue.basePricePln} zł`;
       }
     }
 
@@ -144,14 +196,20 @@ export function evaluateCardPricing(
       totalPln,
       savedByCardsPln,
       displayLabel:
-        effectiveCards === players && cardEntryCost === 0
-          ? lang === 'en'
-            ? '0 zł w/ card'
-            : '0 zł z kartą'
-          : `${perPersonPln} zł / ${lang === 'en' ? 'pp' : 'os.'}`,
+        effectiveCards > 0
+          ? cardEntryCost === 0
+            ? lang === 'en'
+              ? '0 zł w/ card'
+              : '0 zł z kartą'
+            : lang === 'en'
+            ? `${cardEntryCost} zł w/ card`
+            : `${cardEntryCost} zł z kartą`
+          : `${venue.basePricePln} zł`,
       cardStatusBadge,
       cardRuleDetail,
       cardAccepted: accepted,
+      priceVerified: true,
+      showGroupTotal: false,
       withCardPerPersonPln: accepted ? cardEntryCost : venue.basePricePln,
       withoutCardPerPersonPln: venue.basePricePln
     };
@@ -201,6 +259,8 @@ export function evaluateCardPricing(
     cardStatusBadge,
     cardRuleDetail,
     cardAccepted: accepted && discountPerCard > 0,
+    priceVerified: true,
+    showGroupTotal: true,
     withCardPerPersonPln: withCardPerPerson,
     withoutCardPerPersonPln: rawPerPerson
   };
