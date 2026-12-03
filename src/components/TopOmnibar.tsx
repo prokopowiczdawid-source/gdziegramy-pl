@@ -18,7 +18,11 @@ import type {
   SquadSettings,
   UserLocation
 } from '../core/types';
-import { PRESET_STREETS, searchPolishStreetAutocomplete } from '../core/geoEngine';
+import {
+  PRESET_STREETS,
+  reverseGeocodePolishLocation,
+  searchPolishStreetAutocomplete
+} from '../core/geoEngine';
 import { TOP_20_POLAND_CITIES, cityToUserLocation } from '../core/polandTop20Cities';
 import { BENEFIT_CARD_META, SPORT_LABELS_EN, UI_TEXT } from '../core/i18n';
 import {
@@ -71,9 +75,12 @@ export const TopOmnibar: React.FC<Props> = ({
 }) => {
   const [openMenu, setOpenMenu] = useState<'street' | 'date' | 'squad' | null>(null);
   const [streetInput, setStreetInput] = useState('');
+  const [houseNumber, setHouseNumber] = useState('');
   const [suggestions, setSuggestions] = useState<UserLocation[]>(PRESET_STREETS);
+  const [searchingGeo, setSearchingGeo] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const houseInputRef = useRef<HTMLInputElement | null>(null);
 
   const t = UI_TEXT[lang];
   const upcomingDays = getUpcomingDays(7, lang);
@@ -90,55 +97,74 @@ export const TopOmnibar: React.FC<Props> = ({
 
   useEffect(() => {
     let active = true;
+    const baseStreet = streetInput.trim();
+    const num = houseNumber.trim();
+    const fullQuery = baseStreet && num ? `${baseStreet} ${num}` : baseStreet;
+
+    if (fullQuery.length >= 2) {
+      setSearchingGeo(true);
+    }
+
     const timer = setTimeout(async () => {
       const list = await searchPolishStreetAutocomplete(
-        streetInput,
+        fullQuery,
         userOrigin.lat,
-        userOrigin.lng
+        userOrigin.lng,
+        userOrigin.cityName
       );
-      if (active) setSuggestions(list);
-    }, 180);
+      if (active) {
+        setSuggestions(list);
+        setSearchingGeo(false);
+      }
+    }, 320);
+
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [streetInput, userOrigin.lat, userOrigin.lng]);
+  }, [streetInput, houseNumber, userOrigin.lat, userOrigin.lng, userOrigin.cityName]);
+
+  const applyGpsCoords = async (lat: number, lng: number) => {
+    setGpsStatus(null);
+    onChangeOrigin({
+      label: lang === 'en' ? 'My GPS location' : 'Moja lokalizacja GPS',
+      streetDetail: `${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`,
+      lat,
+      lng,
+      source: 'gps'
+    });
+    setOpenMenu(null);
+    const resolved = await reverseGeocodePolishLocation(lat, lng, lang);
+    onChangeOrigin(resolved);
+  };
 
   const handleUseBrowserGps = () => {
     if (!navigator.geolocation) {
-      setGpsStatus(
-        lang === 'en'
-          ? 'Browser GPS unavailable — pick a city or street below.'
-          : 'Brak GPS w przeglądarce — wybierz miasto lub ulicę poniżej.'
-      );
+      setGpsStatus(t.gpsUnavailableMsg);
       return;
     }
-    setGpsStatus(lang === 'en' ? 'Locating GPS...' : 'Namierzanie GPS...');
+    setGpsStatus(lang === 'en' ? 'Locating GPS...' : 'Namierzanie pozycji GPS...');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setGpsStatus(null);
-        onChangeOrigin({
-          label: lang === 'en' ? 'My GPS location' : 'Moja lokalizacja GPS',
-          streetDetail: `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E`,
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          source: 'gps'
-        });
-        setOpenMenu(null);
+        applyGpsCoords(pos.coords.latitude, pos.coords.longitude);
       },
-      () => {
-        setGpsStatus(null);
-        onChangeOrigin({
-          label: lang === 'en' ? 'Chmielna 24 (Near me)' : 'ul. Chmielna 24 (Blisko mnie)',
-          streetDetail: 'Śródmieście, Warszawa',
-          lat: 52.2323,
-          lng: 21.0156,
-          source: 'gps',
-          cityName: 'Warszawa'
-        });
-        setOpenMenu(null);
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsStatus(t.gpsDeniedMsg);
+          return;
+        }
+        // On desktop Wi-Fi/timeout, retry once with standard accuracy before reporting error
+        navigator.geolocation.getCurrentPosition(
+          (pos2) => {
+            applyGpsCoords(pos2.coords.latitude, pos2.coords.longitude);
+          },
+          (err2) => {
+            setGpsStatus(err2.code === err2.PERMISSION_DENIED ? t.gpsDeniedMsg : t.gpsUnavailableMsg);
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+        );
       },
-      { timeout: 5000 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
     );
   };
 
@@ -222,13 +248,13 @@ export const TopOmnibar: React.FC<Props> = ({
 
           {/* Popover 1: GDZIE (Top 20 Cities + Street Search + GPS) */}
           {openMenu === 'street' && (
-            <div className="floating-popover" style={{ left: 0, width: 'min(450px, 95vw)', maxHeight: '78vh', overflowY: 'auto' }}>
+            <div className="floating-popover" style={{ left: 0, width: 'min(460px, 95vw)', maxHeight: '78vh', overflowY: 'auto' }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
-                  padding: '9px 12px',
+                  padding: '8px 10px 8px 12px',
                   borderRadius: 12,
                   background: 'var(--bg-subtle)',
                   border: '1px solid var(--line-strong)',
@@ -242,13 +268,46 @@ export const TopOmnibar: React.FC<Props> = ({
                   autoFocus
                   value={streetInput}
                   onChange={(e) => setStreetInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && suggestions[0]) {
+                      onChangeOrigin(suggestions[0]);
+                      setOpenMenu(null);
+                    }
+                  }}
                   placeholder={t.streetPlaceholder}
                   style={{
                     border: 'none',
                     background: 'transparent',
                     color: 'var(--ink-primary)',
                     fontSize: 13,
-                    width: '100%',
+                    flex: 1,
+                    minWidth: 0,
+                    outline: 'none'
+                  }}
+                />
+                <div style={{ width: 1, height: 18, background: 'var(--line-strong)' }} />
+                <input
+                  ref={houseInputRef}
+                  id="streetHouseNumberInput"
+                  type="text"
+                  value={houseNumber}
+                  onChange={(e) => setHouseNumber(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && suggestions[0]) {
+                      onChangeOrigin(suggestions[0]);
+                      setOpenMenu(null);
+                    }
+                  }}
+                  placeholder={t.housePlaceholder}
+                  aria-label={lang === 'en' ? 'Building number' : 'Numer budynku'}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--ink-primary)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    width: 52,
+                    textAlign: 'center',
                     outline: 'none'
                   }}
                 />
@@ -256,6 +315,7 @@ export const TopOmnibar: React.FC<Props> = ({
 
               <button
                 type="button"
+                id="useBrowserGpsBtn"
                 onClick={handleUseBrowserGps}
                 style={{
                   width: '100%',
@@ -270,14 +330,95 @@ export const TopOmnibar: React.FC<Props> = ({
                   fontWeight: 700,
                   fontSize: 12.5,
                   cursor: 'pointer',
-                  marginBottom: 12
+                  marginBottom: gpsStatus ? 6 : 12
                 }}
               >
                 <Navigation size={14} />
                 <span>{t.useGps}</span>
               </button>
               {gpsStatus && (
-                <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 8 }}>{gpsStatus}</div>
+                <div
+                  id="gpsStatusFeedback"
+                  style={{
+                    fontSize: 11.5,
+                    lineHeight: 1.4,
+                    padding: '7px 10px',
+                    borderRadius: 9,
+                    background: 'var(--bg-subtle)',
+                    color: 'var(--ink-secondary)',
+                    marginBottom: 10
+                  }}
+                >
+                  {gpsStatus}
+                </div>
+              )}
+
+              {/* When typing >= 2 chars, surface matching streets & building numbers immediately at top */}
+              {streetInput.trim().length >= 2 && (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-muted)', marginBottom: 5 }}>
+                    <span>{lang === 'en' ? 'Address suggestions' : 'Podpowiedzi adresu'}</span>
+                    {searchingGeo && <span>{lang === 'en' ? 'Searching...' : 'Szukam...'}</span>}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {suggestions.map((loc, idx) => {
+                      const canAddHouse = loc.source !== 'city';
+                      return (
+                        <div
+                          key={`${loc.label}-${idx}`}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            borderRadius: 10,
+                            background: userOrigin.label === loc.label ? 'var(--bg-subtle)' : 'transparent'
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onChangeOrigin(loc);
+                              setOpenMenu(null);
+                            }}
+                            style={{
+                              flex: 1,
+                              padding: '7px 10px',
+                              border: 'none',
+                              background: 'transparent',
+                              color: 'var(--ink-primary)',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              minWidth: 0
+                            }}
+                          >
+                            <div style={{ fontSize: 13, fontWeight: 600 }}>{loc.label}</div>
+                            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{loc.streetDetail}</div>
+                          </button>
+                          {canAddHouse && (
+                            <button
+                              type="button"
+                              className="pill-btn"
+                              style={{ height: 26, padding: '0 9px', fontSize: 11, marginRight: 6 }}
+                              onClick={() => {
+                                const cleaned = loc.label
+                                  .replace(/^ul\.\s*/i, '')
+                                  .replace(/\s*\([^)]*\)/g, '')
+                                  .replace(/\s+\d+[a-zA-Z]?$/, '')
+                                  .trim();
+                                setStreetInput(cleaned);
+                                setHouseNumber('');
+                                setTimeout(() => houseInputRef.current?.focus(), 20);
+                              }}
+                              title={lang === 'en' ? 'Pick this street and enter building number' : 'Wybierz ulicę i dopisz numer budynku'}
+                            >
+                              {t.addNumberBtn}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
 
               {/* Top 20 Largest Polish Cities Grid */}
@@ -298,6 +439,7 @@ export const TopOmnibar: React.FC<Props> = ({
                       onClick={() => {
                         onChangeOrigin(cityToUserLocation(city, lang));
                         setStreetInput('');
+                        setHouseNumber('');
                         setOpenMenu(null);
                       }}
                     >
@@ -307,38 +449,64 @@ export const TopOmnibar: React.FC<Props> = ({
                 })}
               </div>
 
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-muted)', margin: '12px 0 5px' }}>
-                {t.streetsTitle}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                {suggestions.map((loc, idx) => (
-                  <button
-                    key={`${loc.label}-${idx}`}
-                    type="button"
-                    onClick={() => {
-                      onChangeOrigin(loc);
-                      setOpenMenu(null);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: 10,
-                      border: 'none',
-                      background: userOrigin.label === loc.label ? 'var(--bg-subtle)' : 'transparent',
-                      color: 'var(--ink-primary)',
-                      cursor: 'pointer',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{loc.label}</div>
-                      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{loc.streetDetail}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              {streetInput.trim().length < 2 && suggestions.length > 0 && (
+                <>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-muted)', margin: '12px 0 5px' }}>
+                    {t.streetsTitle}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {suggestions.map((loc, idx) => (
+                      <div
+                        key={`${loc.label}-${idx}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          borderRadius: 10,
+                          background: userOrigin.label === loc.label ? 'var(--bg-subtle)' : 'transparent'
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChangeOrigin(loc);
+                            setOpenMenu(null);
+                          }}
+                          style={{
+                            flex: 1,
+                            padding: '7px 10px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--ink-primary)',
+                            cursor: 'pointer',
+                            textAlign: 'left'
+                          }}
+                        >
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>{loc.label}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{loc.streetDetail}</div>
+                        </button>
+                        <button
+                          type="button"
+                          className="pill-btn"
+                          style={{ height: 26, padding: '0 9px', fontSize: 11, marginRight: 6 }}
+                          onClick={() => {
+                            const cleaned = loc.label
+                              .replace(/^ul\.\s*/i, '')
+                              .replace(/\s*\([^)]*\)/g, '')
+                              .replace(/\s+\d+[a-zA-Z]?$/, '')
+                              .trim();
+                            setStreetInput(cleaned);
+                            setHouseNumber('');
+                            setTimeout(() => houseInputRef.current?.focus(), 20);
+                          }}
+                        >
+                          {t.addNumberBtn}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
 

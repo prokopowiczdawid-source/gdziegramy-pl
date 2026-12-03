@@ -180,13 +180,71 @@ export function buildVenue3DSectorsGeoJSON(venues: Venue[]) {
 
 import { TOP_20_POLAND_CITIES, cityToUserLocation } from './polandTop20Cities';
 
+function findNearestCityName(lat: number, lng: number): string | undefined {
+  let best: { name: string; d: number } | null = null;
+  for (const c of TOP_20_POLAND_CITIES) {
+    const d = haversineKm(lat, lng, c.lat, c.lng);
+    if (d <= 35 && (!best || d < best.d)) {
+      best = { name: c.name, d };
+    }
+  }
+  return best?.name;
+}
+
+export async function reverseGeocodePolishLocation(
+  lat: number,
+  lng: number,
+  lang: 'pl' | 'en' = 'pl'
+): Promise<UserLocation> {
+  const nearestCity = findNearestCityName(lat, lng);
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=${lang}&lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}`;
+    const res = await fetch(url);
+    if (res.ok) {
+      const data = await res.json();
+      const addr = data.address || {};
+      const road = addr.road || addr.pedestrian || addr.footway || '';
+      const house = addr.house_number || '';
+      const city = addr.city || addr.town || addr.village || nearestCity || 'Polska';
+      const district = addr.suburb || addr.quarter || addr.city_district || '';
+      const streetLine = road
+        ? `${road}${house ? ' ' + house : ''}`
+        : data.name || (lang === 'en' ? 'My GPS location' : 'Moja lokalizacja GPS');
+      return {
+        label: `${streetLine} (GPS)`,
+        streetDetail: [district, city].filter(Boolean).join(', '),
+        lat,
+        lng,
+        source: 'gps',
+        cityName: city
+      };
+    }
+  } catch {
+    // Fallback cleanly to exact GPS coordinates without teleporting anywhere else
+  }
+  return {
+    label: lang === 'en' ? 'My GPS location' : 'Moja lokalizacja GPS',
+    streetDetail: `${nearestCity ? `${nearestCity} · ` : ''}${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`,
+    lat,
+    lng,
+    source: 'gps',
+    cityName: nearestCity
+  };
+}
+
 export async function searchPolishStreetAutocomplete(
   query: string,
   biasLat = 52.2297,
-  biasLng = 21.0122
+  biasLng = 21.0122,
+  biasCityName?: string
 ): Promise<UserLocation[]> {
   const trimmed = query.trim();
-  if (trimmed.length < 2) return PRESET_STREETS;
+  if (trimmed.length < 2) {
+    if (biasCityName && biasCityName !== 'Warszawa') {
+      return PRESET_STREETS.filter((p) => p.cityName === biasCityName);
+    }
+    return PRESET_STREETS;
+  }
 
   const qLower = trimmed.toLowerCase();
   const cityMatches = TOP_20_POLAND_CITIES.filter((c) =>
@@ -199,46 +257,52 @@ export async function searchPolishStreetAutocomplete(
       p.streetDetail.toLowerCase().includes(qLower)
   );
 
+  // If query does not mention a Polish city explicitly, bias search with active city name when helpful
+  const mentionsCity = TOP_20_POLAND_CITIES.some((c) =>
+    qLower.includes(c.name.toLowerCase())
+  );
+  const searchStr =
+    !mentionsCity && biasCityName ? `${trimmed}, ${biasCityName}` : trimmed;
+
   try {
-    const isDevLocal =
-      typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const base = isDevLocal ? '/photon-api' : 'https://photon.komoot.io';
-    const url = `${base}/api/?q=${encodeURIComponent(
-      trimmed + ' Polska'
-    )}&limit=5&lat=${biasLat.toFixed(3)}&lon=${biasLng.toFixed(3)}`;
+    const viewbox = `${(biasLng - 0.25).toFixed(3)},${(biasLat + 0.18).toFixed(3)},${(biasLng + 0.25).toFixed(3)},${(biasLat - 0.18).toFixed(3)}`;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=pl&accept-language=pl&limit=7&viewbox=${viewbox}&q=${encodeURIComponent(
+      searchStr
+    )}`;
     const res = await fetch(url);
-    if (!res.ok) return [...cityMatches, ...localMatches].slice(0, 6);
+    if (!res.ok) return [...cityMatches, ...localMatches].slice(0, 7);
     const data = await res.json();
-    const remote: UserLocation[] = (data.features || [])
-      .filter((f: any) => f.geometry?.coordinates)
-      .map((f: any) => {
-        const p = f.properties || {};
-        const streetLine = p.street
-          ? `${p.street}${p.housenumber ? ' ' + p.housenumber : ''}`
-          : p.name || trimmed;
-        const cityLine = [p.district, p.city || p.locality || 'Polska']
-          .filter(Boolean)
-          .join(', ');
-        return {
-          label: streetLine,
-          streetDetail: cityLine,
-          lng: f.geometry.coordinates[0],
-          lat: f.geometry.coordinates[1],
-          source: 'search' as const
-        };
-      });
+    const remote: UserLocation[] = (Array.isArray(data) ? data : []).map((item: any) => {
+      const addr = item.address || {};
+      const road = addr.road || addr.pedestrian || addr.square || '';
+      const house = addr.house_number || '';
+      const streetLine = road
+        ? `${road}${house ? ' ' + house : ''}`
+        : String(item.name || item.display_name || trimmed).split(',')[0];
+      const city = addr.city || addr.town || addr.village || findNearestCityName(Number(item.lat), Number(item.lon)) || 'Polska';
+      const district = addr.suburb || addr.quarter || addr.city_district || '';
+      return {
+        label: streetLine,
+        streetDetail: [district, city].filter(Boolean).join(', '),
+        lat: Number(item.lat),
+        lng: Number(item.lon),
+        source: 'search' as const,
+        cityName: city
+      };
+    });
 
     const seen = new Set<string>();
     return [...cityMatches, ...localMatches, ...remote]
       .filter((item) => {
-        const key = `${item.label}-${item.lat.toFixed(2)}`;
+        if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) return false;
+        const key = `${item.label.toLowerCase()}|${item.streetDetail.toLowerCase()}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       })
-      .slice(0, 6);
+      .slice(0, 7);
   } catch {
-    return [...cityMatches, ...localMatches].slice(0, 6);
+    return [...cityMatches, ...localMatches].slice(0, 7);
   }
 }
+

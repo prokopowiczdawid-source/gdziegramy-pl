@@ -133,7 +133,11 @@ export const UI_TEXT = {
     submitModalTitleNew: 'Dodaj brakujący obiekt sportowy',
     submitModalTitleClaim: 'Zgłoś aktualizację lub przejmij wizytówkę',
     submitSuccessBtn: '✓ Dodano na mapę (podgląd) i skopiowano zgłoszenie',
-    submitActionBtn: 'Dodaj na mapę i skopiuj zgłoszenie'
+    submitActionBtn: 'Dodaj na mapę i skopiuj zgłoszenie',
+    housePlaceholder: 'Nr',
+    addNumberBtn: '+ nr',
+    gpsDeniedMsg: 'Brak zgody na lokalizację — odblokuj ikonę kłódki w przeglądarce lub wpisz adres powyżej.',
+    gpsUnavailableMsg: 'Przeglądarka nie zwróciła pozycji GPS (np. brak modułu GPS na komputerze) — wpisz ulicę i numer powyżej.'
   },
   en: {
     where: 'Where · City / Street',
@@ -190,6 +194,10 @@ export const UI_TEXT = {
     submitModalTitleNew: 'Add a missing sports venue',
     submitModalTitleClaim: 'Update info or claim this venue',
     submitSuccessBtn: '✓ Added to map preview & copied request',
-    submitActionBtn: 'Add to map & copy submission'
+    submitActionBtn: 'Add to map & copy submission',
+    housePlaceholder: 'No.',
+    addNumberBtn: '+ no.',
+    gpsDeniedMsg: 'Location permission blocked — allow location in your browser bar or type your address above.',
+    gpsUnavailableMsg: 'GPS position unavailable on this device — type your street & building number above.'
   }
 } as const;
