@@ -163,7 +163,9 @@ export const VenueFeedList: React.FC<FeedProps> = ({
               )}
 
               <div className="media-top-badges">
-                <span className="frosted-chip">{contextualBadge}</span>
+                <span className={`frosted-chip ${venue.pricingMode === 'free' ? 'is-public-free' : ''}`}>
+                  {contextualBadge}
+                </span>
                 {venue.googleRating !== null && (
                   <span
                     className="frosted-chip"
@@ -198,7 +200,17 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                  <div className="mono venue-price">{price.baseDisplayLabel}</div>
+                  <div
+                    className="mono venue-price"
+                    style={venue.pricingMode === 'free' ? { color: '#15803d' } : undefined}
+                  >
+                    {price.baseDisplayLabel}
+                  </div>
+                  {venue.pricingMode === 'free' && (
+                    <div style={{ fontSize: 10.5, fontWeight: 700, color: '#16a34a' }}>
+                      {lang === 'en' ? 'Public · Free access' : 'Publiczne · bez opłat'}
+                    </div>
+                  )}
                   {price.showGroupTotal && price.baseTotalPln ? (
                     <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
                       {price.baseTotalPln} zł {t.totalPrice}

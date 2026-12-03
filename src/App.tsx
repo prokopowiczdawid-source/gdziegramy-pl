@@ -169,6 +169,7 @@ export const App: React.FC = () => {
     return allCombinedVenues.filter((v) => {
       if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
       if (squad.winterIndoorOnly && !v.indoor) return false;
+      if (squad.publicFreeOnly && v.pricingMode !== 'free' && v.categoryType !== 'public_free') return false;
       if (calculateTravel(userOrigin, v).distanceKm > effectiveMaxKm) return false;
       if (playDate.onlyOpen && !evaluateVenueAvailability(v, playDate, lang).isOpen) return false;
       if (squad.equipmentRentalOnly && !hasEquipmentRental(v)) return false;
@@ -182,6 +183,7 @@ export const App: React.FC = () => {
       .filter((v) => {
         if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
         if (squad.winterIndoorOnly && !v.indoor) return false;
+        if (squad.publicFreeOnly && v.pricingMode !== 'free' && v.categoryType !== 'public_free') return false;
         if (calculateTravel(userOrigin, v).distanceKm > effectiveMaxKm) return false;
         if (playDate.onlyOpen && !evaluateVenueAvailability(v, playDate, lang).isOpen) return false;
         if (
@@ -279,7 +281,7 @@ export const App: React.FC = () => {
         playDate={playDate}
         onChangePlayDate={setPlayDate}
         squad={squad}
-        onChangeSquad={setSquad}
+        onChangeSquad={(s) => setSquad(s.winterIndoorOnly ? { ...s, publicFreeOnly: false } : s)}
         theme={theme}
         onToggleTheme={() => setTheme((cur) => (cur === 'light' ? 'dark' : 'light'))}
         onOpenAddVenue={() => setSubmitModal({})}
@@ -327,6 +329,16 @@ export const App: React.FC = () => {
               setSelectedVenueId(id);
             }}
             onChangeRadius={(km) => setSquad((s) => ({ ...s, maxRadiusKm: km }))}
+            onTogglePublicFree={() =>
+              setSquad((s) => {
+                const next = !s.publicFreeOnly;
+                return {
+                  ...s,
+                  publicFreeOnly: next,
+                  winterIndoorOnly: next ? false : s.winterIndoorOnly
+                };
+              })
+            }
           />
         </div>
       </main>

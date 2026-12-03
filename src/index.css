@@ -762,6 +762,23 @@ body {
   background: var(--accent);
 }
 
+.spatial-pin.is-public-free {
+  background: #ecfdf5;
+  color: #15803d;
+  border-color: rgba(22, 163, 74, 0.55);
+}
+
+.spatial-pin.is-public-free.is-selected {
+  background: #15803d;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.frosted-chip.is-public-free {
+  background: rgba(21, 128, 61, 0.88);
+  color: #ffffff;
+}
+
 .spatial-pin-card-tag {
   display: inline-flex;
   align-items: center;
@@ -911,6 +928,18 @@ body {
 .hud-seg-btn.active {
   background: var(--accent);
   color: #fff;
+}
+
+.hud-seg-btn.is-public-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #15803d;
+}
+
+.hud-seg-btn.is-public-active {
+  background: #16a34a;
+  color: #ffffff;
 }
 
 .modal-backdrop {

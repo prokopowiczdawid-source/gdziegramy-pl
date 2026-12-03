@@ -8,7 +8,8 @@ import {
   RotateCw,
   Maximize2,
   Minimize2,
-  Layers
+  Layers,
+  Trees
 } from 'lucide-react';
 import type {
   LangCode,
@@ -44,6 +45,7 @@ interface Props {
   onToggleFullScreenMap?: () => void;
   onSelectVenue: (id: string) => void;
   onChangeRadius: (km: number | null) => void;
+  onTogglePublicFree?: () => void;
 }
 
 function resolveMapStyleUrl(mode: 'light' | 'dark'): string {
@@ -71,7 +73,8 @@ export const SpatialMap3D: React.FC<Props> = ({
   fullScreenMap,
   onToggleFullScreenMap,
   onSelectVenue,
-  onChangeRadius
+  onChangeRadius,
+  onTogglePublicFree
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -115,7 +118,7 @@ export const SpatialMap3D: React.FC<Props> = ({
     curLang = lang
   ) => {
     const price = evaluateCardPricing(venue, curSquad, curLang);
-    const isPublicFree = venue.pricingMode === 'free';
+    const isPublicFree = venue.pricingMode === 'free' || venue.categoryType === 'public_free';
 
     const basePinPrice =
       venue.pricingMode === 'court'
@@ -123,7 +126,9 @@ export const SpatialMap3D: React.FC<Props> = ({
         : venue.basePricePln;
 
     const label = isPublicFree
-      ? '0 zł'
+      ? curLang === 'en'
+        ? 'Open · 0 zł'
+        : 'Otwarte · 0 zł'
       : price.priceVerified === false
       ? venue.shortName.slice(0, 12)
       : `${basePinPrice} zł`;
@@ -134,11 +139,13 @@ export const SpatialMap3D: React.FC<Props> = ({
         : null;
 
     const color = isSelected
-      ? '#ea580c'
+      ? isPublicFree
+        ? '#15803d'
+        : '#ea580c'
       : isPublicFree
-      ? '#059669'
-      : cardMiniBadge
       ? '#16a34a'
+      : cardMiniBadge
+      ? '#0f172a'
       : price.priceVerified === false
       ? '#0284c7'
       : '#0f172a';
@@ -568,32 +575,35 @@ export const SpatialMap3D: React.FC<Props> = ({
     }
 
     const miniCardSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`;
+    const miniTreeSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v-8"/><path d="M8 14l4-4 4 4"/><path d="M9 9l3-4 3 4"/><path d="M5 19h14"/></svg>`;
 
     pillVenues.forEach((venue) => {
       const avail = evaluateVenueAvailability(venue, playDate, lang);
       const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
-      const { price, label, cardMiniBadge } = getVenuePinDisplay(venue, isSelected);
+      const { price, isPublicFree, label, cardMiniBadge } = getVenuePinDisplay(venue, isSelected);
       const travel = calculateTravel(userOrigin, venue);
 
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = `spatial-pin ${isSelected ? 'is-selected' : ''} ${!avail.isOpen ? 'is-closed' : ''}`;
+      el.className = `spatial-pin ${isSelected ? 'is-selected' : ''} ${isPublicFree ? 'is-public-free' : ''} ${!avail.isOpen ? 'is-closed' : ''}`;
       el.title = cardMiniBadge
         ? `${venue.name} · ${label} (${cardMiniBadge} z kartą) · ${travel.carMinutes} min`
         : `${venue.name} · ${travel.carMinutes} min`;
 
       const unitSuffix = lang === 'en' ? '/pp' : '/os.';
       const selectedLabelText =
-        label === '0 zł' || price.priceVerified === false || venue.pricingMode === 'person'
+        isPublicFree || price.priceVerified === false || venue.pricingMode === 'person'
           ? label
           : `${label}${unitSuffix}`;
       const cardTagHtml = cardMiniBadge
         ? `<span class="spatial-pin-card-tag">${miniCardSvg}<span>${cardMiniBadge}</span></span>`
         : '';
 
+      const prefixIcon = isPublicFree ? miniTreeSvg : `<span class="spatial-pin-dot"></span>`;
+
       el.innerHTML = isSelected
-        ? `<span>${selectedLabelText}</span>${cardTagHtml}<span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
-        : `<span class="spatial-pin-dot"></span><span>${label}</span>${cardTagHtml}`;
+        ? `${isPublicFree ? miniTreeSvg : ''}<span>${selectedLabelText}</span>${cardTagHtml}<span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
+        : `${prefixIcon}<span>${label}</span>${cardTagHtml}`;
 
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -677,6 +687,25 @@ export const SpatialMap3D: React.FC<Props> = ({
             </button>
           ))}
         </div>
+
+        {onTogglePublicFree && (
+          <div className="hud-glass-bar">
+            <button
+              type="button"
+              id="publicFreeMapToggle"
+              className={`hud-seg-btn is-public-toggle ${squad.publicFreeOnly ? 'is-public-active' : ''}`}
+              onClick={onTogglePublicFree}
+              title={
+                lang === 'en'
+                  ? 'Show open public parks, street workout & outdoor courts (0 zł)'
+                  : 'Pokaż publiczne miejsca otwarte: boiska w parkach, Orliki i siłownie pod chmurką (0 zł)'
+              }
+            >
+              <Trees size={13} />
+              <span>{lang === 'en' ? 'Public 0 zł' : 'Otwarte 0 zł'}</span>
+            </button>
+          </div>
+        )}
 
         {clickedSectorInfo && (
           <div

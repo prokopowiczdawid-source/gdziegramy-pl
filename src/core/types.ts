@@ -128,6 +128,7 @@ export interface SquadSettings {
   sosOnly: boolean;
   equipmentRentalOnly?: boolean;
   englishFriendlyOnly?: boolean;
+  publicFreeOnly?: boolean;
 }
 
 export interface TravelBreakdown {

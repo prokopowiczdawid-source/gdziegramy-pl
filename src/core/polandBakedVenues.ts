@@ -53,12 +53,14 @@ function hydrateRecord(r: CompactBakedOsm): Venue {
   const hasVerifiedPrice = isPublicFree || (r.pv === 1 && typeof r.pr === 'number' && r.pr > 0);
   const verifiedPricePln = isPublicFree ? 0 : hasVerifiedPrice ? Number(r.pr) : 0;
 
-  const shelterBadge = is24h
+  const shelterBadge = is24h && !isPublicFree
     ? 'Czynne 24/7'
+    : isPublicFree
+    ? sports.includes('kalistenika')
+      ? 'Siłownia pod chmurką · 0 zł'
+      : 'Park / Boisko otwarte · 0 zł'
     : isSchoolOrOsir
     ? 'Hala Szkolna / OSiR · Wynajem'
-    : isPublicFree
-    ? 'Boisko / Strefa Otwarta (0 zł)'
     : isIndoor
     ? 'Obiekt kryty · Wejście / Grafik'
     : 'Obiekt zewnętrzny';
@@ -78,7 +80,9 @@ function hydrateRecord(r: CompactBakedOsm): Venue {
     sports,
     indoor: isIndoor,
     shelterBadge,
-    temperatureInfo: is24h
+    temperatureInfo: isPublicFree
+      ? 'Dostępne cały rok · teren publiczny'
+      : is24h
       ? 'Czynne 24/7'
       : r.oh
       ? r.oh
@@ -86,9 +90,15 @@ function hydrateRecord(r: CompactBakedOsm): Venue {
       ? 'Po lekcjach i w weekendy'
       : 'Sprawdź godziny',
     categoryType: isPublicFree ? 'public_free' : isSchoolOrOsir ? 'school_osir' : 'online',
-    categoryLabel: isSchoolOrOsir ? 'Hala szkolna / MOSiR / OSiR' : 'Zweryfikowany obiekt OSM',
-    availabilityState: isSchoolOrOsir ? 'schedule' : 'live',
-    availabilityHeadline: isSchoolOrOsir
+    categoryLabel: isPublicFree
+      ? 'Miejsce publiczne · bez opłat'
+      : isSchoolOrOsir
+      ? 'Hala szkolna / MOSiR / OSiR'
+      : 'Zweryfikowany obiekt OSM',
+    availabilityState: isSchoolOrOsir ? 'schedule' : isPublicFree ? 'crowd' : 'live',
+    availabilityHeadline: isPublicFree
+      ? 'Obiekt publiczny / parkowy — bez właściciela komercyjnego, wstęp bezpłatny'
+      : isSchoolOrOsir
       ? 'Wynajem sali / hali poza godzinami lekcyjnymi'
       : 'Obiekt lokalny na mapie miasta',
     nextSlots: ['Sprawdź dostępność'],
