@@ -63,15 +63,27 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   onOpenBookingModal
 }) => {
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [visibleCount, setVisibleCount] = React.useState(45);
   const t = UI_TEXT[lang];
 
   useEffect(() => {
+    setVisibleCount(45);
+  }, [activeSport, userOrigin.lat, userOrigin.lng]);
+
+  useEffect(() => {
     if (!selectedVenueId) return;
+    const idx = venues.findIndex((v) => v.id === selectedVenueId);
+    if (idx >= visibleCount) {
+      setVisibleCount(idx + 10);
+    }
     const node = cardRefs.current[selectedVenueId];
     if (node) {
       node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-  }, [selectedVenueId]);
+  }, [selectedVenueId, venues, visibleCount]);
+
+  const displayedVenues = venues.slice(0, visibleCount);
+  const remainingCount = Math.max(0, venues.length - displayedVenues.length);
 
   return (
     <aside className="feed-pane" aria-label={lang === 'en' ? 'Venues list' : 'Lista obiektów'}>
@@ -110,7 +122,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
         </div>
       )}
 
-      {venues.map((venue) => {
+      {displayedVenues.map((venue) => {
         const price = evaluateCardPricing(venue, squad, lang);
         const travel = calculateTravel(userOrigin, venue);
         const avail = evaluateVenueAvailability(venue, playDate, lang);
@@ -327,6 +339,29 @@ export const VenueFeedList: React.FC<FeedProps> = ({
           </article>
         );
       })}
+
+      {remainingCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((c) => c + 50)}
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            padding: '10px 14px',
+            borderRadius: 12,
+            border: '1px solid var(--line-strong)',
+            background: 'var(--bg-surface)',
+            color: 'var(--ink-primary)',
+            fontSize: 12.5,
+            fontWeight: 700,
+            cursor: 'pointer'
+          }}
+        >
+          {lang === 'en'
+            ? `Show more venues (+${remainingCount})`
+            : `Pokaż więcej obiektów (+${remainingCount})`}
+        </button>
+      )}
 
       {venues.length > 0 && hiddenOutdoorCount > 0 && (
         <button

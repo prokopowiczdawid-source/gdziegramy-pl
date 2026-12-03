@@ -90,115 +90,55 @@ function mapOsmTagsToSports(tags: Record<string, string>, fallbackSport: SportId
   return Array.from(out);
 }
 
+function buildBboxString(lat: number, lng: number, dLat = 0.09, dLng = 0.14): string {
+  return `${(lat - dLat).toFixed(4)},${(lng - dLng).toFixed(4)},${(lat + dLat).toFixed(4)},${(lng + dLng).toFixed(4)}`;
+}
+
 function buildTargetedOverpassQuery(lat: number, lng: number, sport: SportId): string {
+  const bbox = buildBboxString(lat, lng);
   switch (sport) {
     case 'walki':
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"~"boxing|kickboxing|martial_arts|bjj|jiu_jitsu|mma|muay_thai|karate|judo|taekwondo|krav_maga|wrestling"](around:16000,${lat},${lng});
-  nwr["name"~"Boks|Boxing|Fight|MMA|Muay|Gorila|Judo|Karate|Jiu",i](around:16000,${lat},${lng});
-);
-out center tags 260;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["sport"="boxing"];nwr["sport"="martial_arts"];nwr["sport"="kickboxing"];nwr["name"~"Boks|Boxing|Fight|MMA|Muay|Judo",i];);out center tags 200;`;
 
     case 'fitness':
-      return `
-[out:json][timeout:18];
-(
-  nwr["leisure"="fitness_centre"](around:14000,${lat},${lng})["name"];
-  nwr["sport"~"fitness|gym|crossfit|weightlifting"](around:14000,${lat},${lng})["name"];
-);
-out center tags 320;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["leisure"="fitness_centre"]["name"];nwr["sport"="fitness"]["name"];nwr["sport"="crossfit"];);out center tags 260;`;
 
     case 'joga':
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"~"yoga|pilates"](around:16000,${lat},${lng});
-  nwr["name"~"Joga|Yoga|Pilates|Reformer",i](around:16000,${lat},${lng});
-);
-out center tags 240;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["sport"="yoga"];nwr["sport"="pilates"];nwr["name"~"Joga|Yoga|Pilates|Reformer",i];);out center tags 200;`;
 
     case 'kosz':
     case 'pilka':
     case 'siatka': {
-      const osmSport = sport === 'kosz' ? 'basketball' : sport === 'pilka' ? 'soccer|futsal' : 'volleyball|beachvolleyball';
-      return `
-[out:json][timeout:18];
-(
-  nwr["building"="sports_hall"](around:14000,${lat},${lng});
-  nwr["leisure"="sports_centre"]["name"](around:14000,${lat},${lng});
-  nwr["sport"~"${osmSport}"]["name"](around:14000,${lat},${lng});
-  nwr["name"~"OSiR|Orlik|Syrenka|Hala Sportowa|Sala Gimnastyczna",i](around:14000,${lat},${lng});
-);
-out center tags 320;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["building"="sports_hall"];nwr["leisure"="sports_centre"]["name"];nwr["name"~"OSiR|MOSiR|Orlik|Syrenka|Hala Sportowa",i];);out center tags 260;`;
     }
 
     case 'padel':
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"~"padel"](around:18000,${lat},${lng});
-  nwr["name"~"Padel|Padlovnia",i](around:18000,${lat},${lng});
-);
-out center tags 200;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["sport"="padel"];nwr["name"~"Padel|Padlovnia",i];);out center tags 180;`;
 
     case 'rakiety':
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"~"tennis|squash|badminton|table_tennis"]["name"](around:15000,${lat},${lng});
-);
-out center tags 260;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["sport"="squash"];nwr["sport"="badminton"];nwr["sport"="tennis"]["name"];);out center tags 220;`;
 
     case 'basen':
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"="swimming"]["name"](around:16000,${lat},${lng});
-  nwr["leisure"="swimming_pool"]["name"](around:16000,${lat},${lng});
-  nwr["name"~"Pływalnia|Basen|OSiR",i](around:16000,${lat},${lng});
-);
-out center tags 260;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["leisure"="swimming_pool"]["name"];nwr["sport"="swimming"]["name"];nwr["name"~"Pływalnia|Basen|Aquapark",i];);out center tags 220;`;
 
     case 'wspinaczka':
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"~"climbing|bouldering"](around:18000,${lat},${lng});
-  nwr["name"~"Boulder|Wspin|Crux|Murall|Camp4",i](around:18000,${lat},${lng});
-);
-out center tags 180;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["sport"="climbing"];nwr["sport"="bouldering"];nwr["name"~"Boulder|Wspin|Crux|Murall",i];);out center tags 160;`;
 
     case 'kalistenika':
-      return `
-[out:json][timeout:18];
-(
-  nwr["leisure"="fitness_station"](around:12000,${lat},${lng});
-  nwr["sport"~"calisthenics|athletics|running"]["name"](around:15000,${lat},${lng});
-);
-out center tags 220;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["leisure"="fitness_station"];nwr["sport"="athletics"]["name"];);out center tags 180;`;
 
     case 'sezon':
-      return `
-[out:json][timeout:18];
-(
-  nwr["leisure"="ice_rink"](around:18000,${lat},${lng});
-  nwr["sport"~"ice_skating|ice_hockey|skiing"](around:18000,${lat},${lng});
-);
-out center tags 180;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["leisure"="ice_rink"];nwr["sport"="ice_skating"];);out center tags 160;`;
 
     default:
-      return `
-[out:json][timeout:18];
-(
-  nwr["sport"~"padel|boxing|martial_arts|yoga|pilates|swimming|climbing|basketball|squash"](around:12000,${lat},${lng})["name"];
-  nwr["leisure"~"fitness_centre|sports_centre|swimming_pool|ice_rink"](around:10000,${lat},${lng})["name"];
-  nwr["building"="sports_hall"](around:10000,${lat},${lng})["name"];
-);
-out center tags 280;`;
+      return `[out:json][timeout:18][bbox:${bbox}];(nwr["leisure"="fitness_centre"]["name"];nwr["leisure"="sports_centre"]["name"];nwr["leisure"="swimming_pool"]["name"];nwr["building"="sports_hall"];nwr["sport"="padel"];nwr["sport"="boxing"];nwr["sport"="climbing"];nwr["sport"="squash"];);out center tags 260;`;
   }
 }
+
+const OVERPASS_MIRRORS = [
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass-api.de/api/interpreter'
+];
 
 export async function fetchLiveOsmVenuesNear(
   lat: number,
@@ -214,13 +154,29 @@ export async function fetchLiveOsmVenuesNear(
   const query = buildTargetedOverpassQuery(lat, lng, activeSport);
 
   try {
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: `data=${encodeURIComponent(query)}`
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
+    let data: any = null;
+    for (const mirror of OVERPASS_MIRRORS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      try {
+        const res = await fetch(mirror, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const txt = await res.text();
+        if (txt.startsWith('{')) {
+          data = JSON.parse(txt);
+          break;
+        }
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+    if (!data) return [];
     const elements: any[] = data.elements || [];
 
     const parsed: Venue[] = [];

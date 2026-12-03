@@ -11,14 +11,28 @@ export function getAcceptedCardsForVenue(venue: Venue): RealCardType[] {
   if (text.includes('well fitness') || text.includes('mcfit')) {
     return ['medicover', 'pzu_sport'];
   }
-  if (text.includes('cityfit')) {
-    return ['medicover', 'multisport_plus', 'multisport_classic', 'fitprofit', 'pzu_sport'];
+  if (
+    text.includes('cityfit') ||
+    text.includes('just gym') ||
+    text.includes('calypso') ||
+    text.includes('fabryka formy') ||
+    text.includes('smart gym') ||
+    text.includes('fitness academy') ||
+    text.includes('my fitness') ||
+    text.includes('xtreme') ||
+    text.includes('fit fabric') ||
+    text.includes('total fitness') ||
+    text.includes('stepone')
+  ) {
+    return ['multisport_plus', 'multisport_classic', 'medicover', 'fitprofit', 'pzu_sport'];
   }
   if (text.includes('zdrofit')) {
     return ['multisport_plus', 'multisport_classic', 'medicover', 'fitprofit'];
   }
+  if (venue.sports.includes('basen') && (text.includes('basen') || text.includes('pływalnia') || text.includes('aquapark') || text.includes('mosir') || text.includes('posir') || text.includes('osir'))) {
+    return ['multisport_plus', 'multisport_classic', 'medicover', 'fitprofit', 'pzu_sport'];
+  }
   if (venue.sports.includes('padel')) {
-    // Most Warsaw/PL padel clubs accept MultiSport, Medicover, FitProfit (-15 zl/person); fewer accept PZU Sport
     if (text.includes('padlovnia') || text.includes('interpadel') || text.includes('rakiety') || text.includes('warsaw padel')) {
       return ['multisport_plus', 'multisport_classic', 'medicover', 'fitprofit'];
     }

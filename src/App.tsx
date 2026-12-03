@@ -52,6 +52,7 @@ export const App: React.FC = () => {
   const [focusTrigger, setFocusTrigger] = useState(0);
   const [panTrigger, setPanTrigger] = useState(0);
   const [sportOverviewTrigger, setSportOverviewTrigger] = useState(0);
+  const [bakedTop20Venues, setBakedTop20Venues] = useState<Venue[]>([]);
   const [liveOsmVenues, setLiveOsmVenues] = useState<Venue[]>([]);
   const [fullScreenMap, setFullScreenMap] = useState(false);
 
@@ -73,10 +74,30 @@ export const App: React.FC = () => {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Silently enrich local coverage per discipline & active Top 20 city via OpenStreetMap Overpass
+  // Load instant offline Geofabrik OSM database (1,712 verified venues across Top 20 Polish cities)
   useEffect(() => {
+    let active = true;
+    import('./core/polandBakedVenues')
+      .then((mod) => {
+        if (active) setBakedTop20Venues(mod.loadBakedTop20Venues(WARSAW_VENUES));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Only query live external Overpass when user searches a location outside Top 20 cities & Warsaw presets
+  useEffect(() => {
+    if (userOrigin.cityName || userOrigin.source === 'preset') {
+      setLiveOsmVenues([]);
+      return;
+    }
     let cancelled = false;
-    fetchLiveOsmVenuesNear(userOrigin.lat, userOrigin.lng, activeSport, WARSAW_VENUES)
+    fetchLiveOsmVenuesNear(userOrigin.lat, userOrigin.lng, activeSport, [
+      ...WARSAW_VENUES,
+      ...bakedTop20Venues
+    ])
       .then((res) => {
         if (!cancelled) setLiveOsmVenues(res);
       })
@@ -84,7 +105,7 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [userOrigin.lat, userOrigin.lng, activeSport]);
+  }, [userOrigin.lat, userOrigin.lng, userOrigin.cityName, userOrigin.source, activeSport, bakedTop20Venues]);
 
   const handleSelectSport = (id: SportId) => {
     setActiveSport(id);
@@ -96,8 +117,8 @@ export const App: React.FC = () => {
   };
 
   const allCombinedVenues = useMemo(
-    () => [...WARSAW_VENUES, ...liveOsmVenues],
-    [liveOsmVenues]
+    () => [...WARSAW_VENUES, ...bakedTop20Venues, ...liveOsmVenues],
+    [bakedTop20Venues, liveOsmVenues]
   );
 
   // Metro cap keeps regional views crisp (<= 35 km shows active metro cluster & neighbors like Trójmiasto/GZM)
