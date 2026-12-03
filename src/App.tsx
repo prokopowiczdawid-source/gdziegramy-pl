@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin, Compass, Share2, Users, Box, Car, ExternalLink } from 'lucide-react';
-import type { SportId, SquadSettings, UserLocation } from './core/types';
+import type { SportId, SquadSettings, UserLocation, Venue } from './core/types';
 import { WARSAW_VENUES } from './core/venuesData';
+import { fetchLiveOsmVenuesNear } from './core/liveOsmLoader';
 import { PRESET_STREETS, calculatePrice, calculateTravel } from './core/geoEngine';
 import { TopOmnibar } from './components/TopOmnibar';
 import { SpatialMap3D } from './components/SpatialMap3D';
@@ -15,13 +16,18 @@ export const App: React.FC = () => {
     players: 6,
     sportCards: 3,
     winterIndoorOnly: true,
-    maxRadiusKm: 12,
+    maxRadiusKm: null,
     sosOnly: false
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedVenueId, setSelectedVenueId] = useState<string>('osir-wola-hala-kolo');
   const [hoveredVenueId, setHoveredVenueId] = useState<string | null>(null);
   const [focusTrigger, setFocusTrigger] = useState(0);
+  const [panTrigger, setPanTrigger] = useState(0);
+  const [sportOverviewTrigger, setSportOverviewTrigger] = useState(0);
+  const [liveOsmVenues, setLiveOsmVenues] = useState<Venue[]>([]);
+  const [osmLoading, setOsmLoading] = useState(false);
+  const [includeOsmLive, setIncludeOsmLive] = useState(true);
   const [pollIds, setPollIds] = useState<string[]>(['osir-wola-hala-kolo', 'osir-mokotow-niegocinska']);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [fullScreenMap, setFullScreenMap] = useState(false);
@@ -37,6 +43,24 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-sport', activeSport);
   }, [activeSport]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setOsmLoading(true);
+    fetchLiveOsmVenuesNear(userOrigin.lat, userOrigin.lng, WARSAW_VENUES)
+      .then((res) => {
+        if (!cancelled) {
+          setLiveOsmVenues(res);
+          setOsmLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOsmLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userOrigin.lat, userOrigin.lng]);
+
   const applyNaturalQuery = () => {
     const q = searchQuery.toLowerCase();
     if (!q.trim()) return;
@@ -51,8 +75,9 @@ export const App: React.FC = () => {
     else if (q.includes('kalist') || q.includes('bieżn') || q.includes('darm') || q.includes('agrykol')) {
       setActiveSport('kalistenika');
       setSquad((s) => ({ ...s, winterIndoorOnly: false }));
+      setSportOverviewTrigger((n) => n + 1);
       return;
-    } else if (q.includes('lodow') || q.includes('łyżw') || q.includes('torwar')) setActiveSport('sezon');
+    } else if (q.includes('lodow') || q.includes('łyżw') || q.includes('torwar') || q.includes('stegn')) setActiveSport('sezon');
     else setActiveSport('all');
 
     if (q.includes('zim') || q.includes('dach') || q.includes('hal')) {
@@ -60,6 +85,7 @@ export const App: React.FC = () => {
     } else if (q.includes('zewn') || q.includes('plaż')) {
       setSquad((s) => ({ ...s, winterIndoorOnly: false }));
     }
+    setSportOverviewTrigger((n) => n + 1);
   };
 
   const handleSelectSport = (id: SportId) => {
@@ -67,22 +93,49 @@ export const App: React.FC = () => {
     if (id === 'kalistenika') {
       setSquad((s) => ({ ...s, winterIndoorOnly: false }));
     }
+    setSportOverviewTrigger((n) => n + 1);
   };
 
-  const filteredVenues = useMemo(() => {
-    return WARSAW_VENUES.filter((v) => {
+  const allCombinedVenues = useMemo(() => {
+    return includeOsmLive ? [...WARSAW_VENUES, ...liveOsmVenues] : WARSAW_VENUES;
+  }, [includeOsmLive, liveOsmVenues]);
+
+  const hiddenOutdoorCount = useMemo(() => {
+    if (!squad.winterIndoorOnly) return 0;
+    return allCombinedVenues.filter((v) => {
       if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
-      if (squad.winterIndoorOnly && !v.indoor) return false;
       if (squad.sosOnly && !v.openMatchSos) return false;
-      if (squad.maxRadiusKm !== null) {
-        const dist = calculateTravel(userOrigin, v).distanceKm;
-        if (dist > squad.maxRadiusKm) return false;
-      }
-      return true;
-    }).sort((a, b) => {
-      return calculateTravel(userOrigin, a).carMinutes - calculateTravel(userOrigin, b).carMinutes;
-    });
-  }, [activeSport, squad, userOrigin]);
+      if (squad.maxRadiusKm !== null && calculateTravel(userOrigin, v).distanceKm > squad.maxRadiusKm) return false;
+      return !v.indoor;
+    }).length;
+  }, [allCombinedVenues, activeSport, squad, userOrigin]);
+
+  const filteredVenues = useMemo(() => {
+    return allCombinedVenues
+      .filter((v) => {
+        if (activeSport !== 'all' && !v.sports.includes(activeSport)) return false;
+        if (squad.winterIndoorOnly && !v.indoor) return false;
+        if (squad.sosOnly && !v.openMatchSos) return false;
+        if (squad.maxRadiusKm !== null) {
+          const dist = calculateTravel(userOrigin, v).distanceKm;
+          if (dist > squad.maxRadiusKm) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aOsm = a.id.startsWith('osm-') ? 1 : 0;
+        const bOsm = b.id.startsWith('osm-') ? 1 : 0;
+        // Show verified flagship complexes first, sorted by travel time, followed by live OSM local venues sorted by travel time
+        if (aOsm !== bOsm) return aOsm - bOsm;
+        return calculateTravel(userOrigin, a).carMinutes - calculateTravel(userOrigin, b).carMinutes;
+      });
+  }, [allCombinedVenues, activeSport, squad, userOrigin]);
+
+  const verifiedCount = useMemo(
+    () => filteredVenues.filter((v) => !v.id.startsWith('osm-')).length,
+    [filteredVenues]
+  );
+  const osmCount = filteredVenues.length - verifiedCount;
 
   useEffect(() => {
     if (filteredVenues.length > 0 && !filteredVenues.some((v) => v.id === selectedVenueId)) {
@@ -92,6 +145,11 @@ export const App: React.FC = () => {
 
   const selectedVenue =
     filteredVenues.find((v) => v.id === selectedVenueId) || filteredVenues[0] || null;
+
+  const handleSelectVenueFromFeed = (id: string) => {
+    setSelectedVenueId(id);
+    setPanTrigger((n) => n + 1);
+  };
 
   const togglePollVenue = (id: string) => {
     setPollIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -128,11 +186,18 @@ export const App: React.FC = () => {
             <VenueFeedList
               activeSport={activeSport}
               venues={filteredVenues}
+              verifiedCount={verifiedCount}
+              osmCount={osmCount}
+              osmLoading={osmLoading}
+              includeOsmLive={includeOsmLive}
+              onToggleOsmLive={() => setIncludeOsmLive((v) => !v)}
+              hiddenOutdoorCount={hiddenOutdoorCount}
+              onShowOutdoor={() => setSquad((s) => ({ ...s, winterIndoorOnly: false }))}
               selectedVenueId={selectedVenue?.id || null}
               userOrigin={userOrigin}
               squad={squad}
               pollIds={pollIds}
-              onSelectVenue={setSelectedVenueId}
+              onSelectVenue={handleSelectVenueFromFeed}
               onHoverVenue={setHoveredVenueId}
               onZoom3DComplex={trigger3DComplexZoom}
               onTogglePoll={togglePollVenue}
@@ -148,6 +213,8 @@ export const App: React.FC = () => {
               squad={squad}
               theme={theme}
               focusTrigger={focusTrigger}
+              panTrigger={panTrigger}
+              sportOverviewTrigger={sportOverviewTrigger}
               fullScreenMap={fullScreenMap}
               onToggleFullScreenMap={() => setFullScreenMap((f) => !f)}
               onSelectVenue={setSelectedVenueId}
@@ -203,6 +270,8 @@ export const App: React.FC = () => {
                 squad={squad}
                 theme={theme}
                 focusTrigger={focusTrigger}
+                panTrigger={panTrigger}
+                sportOverviewTrigger={sportOverviewTrigger}
                 onSelectVenue={setSelectedVenueId}
                 onChangeRadius={(km) => setSquad((s) => ({ ...s, maxRadiusKm: km }))}
               />
@@ -459,7 +528,7 @@ export const App: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-                  {WARSAW_VENUES.filter((v) => pollIds.includes(v.id)).map((v, idx) => (
+                  {allCombinedVenues.filter((v) => pollIds.includes(v.id)).map((v, idx) => (
                     <div
                       key={v.id}
                       style={{

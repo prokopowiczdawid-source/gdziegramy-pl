@@ -20,6 +20,8 @@ interface Props {
   squad: SquadSettings;
   theme: 'light' | 'dark';
   focusTrigger: number;
+  panTrigger?: number;
+  sportOverviewTrigger?: number;
   fullScreenMap?: boolean;
   onToggleFullScreenMap?: () => void;
   onSelectVenue: (id: string) => void;
@@ -44,6 +46,8 @@ export const SpatialMap3D: React.FC<Props> = ({
   squad,
   theme,
   focusTrigger,
+  panTrigger = 0,
+  sportOverviewTrigger = 0,
   fullScreenMap,
   onToggleFullScreenMap,
   onSelectVenue,
@@ -175,9 +179,9 @@ export const SpatialMap3D: React.FC<Props> = ({
       container: containerRef.current,
       style: resolveMapStyleUrl(theme),
       center: [userOrigin.lng, userOrigin.lat],
-      zoom: 13.8,
-      pitch: 54,
-      bearing: -18,
+      zoom: 12.0,
+      pitch: 50,
+      bearing: -16,
       maxPitch: 72
     });
 
@@ -289,11 +293,22 @@ export const SpatialMap3D: React.FC<Props> = ({
 
     map.flyTo({
       center: [userOrigin.lng, userOrigin.lat],
-      zoom: 13.6,
-      pitch: is3DPitch ? 54 : 0,
+      zoom: 12.1,
+      pitch: is3DPitch ? 50 : 0,
       duration: 1000
     });
   }, [userOrigin]);
+
+  useEffect(() => {
+    if (!sportOverviewTrigger || !mapRef.current) return;
+    setClickedSectorInfo(null);
+    mapRef.current.flyTo({
+      center: [userOrigin.lng, userOrigin.lat],
+      zoom: 11.75,
+      pitch: is3DPitch ? 48 : 0,
+      duration: 900
+    });
+  }, [sportOverviewTrigger]);
 
   useEffect(() => {
     if (!focusTrigger || !selectedVenue || !mapRef.current) return;
@@ -316,15 +331,15 @@ export const SpatialMap3D: React.FC<Props> = ({
   }, [focusTrigger]);
 
   useEffect(() => {
-    if (!selectedVenue || !mapRef.current) return;
+    if (!panTrigger || !selectedVenue || !mapRef.current) return;
     setClickedSectorInfo(null);
     mapRef.current.flyTo({
       center: [selectedVenue.lng, selectedVenue.lat],
-      zoom: Math.max(Math.min(mapRef.current.getZoom(), 15.2), 14.1),
+      zoom: Math.max(Math.min(mapRef.current.getZoom(), 15.2), 14.3),
       pitch: is3DPitch ? 56 : 0,
       duration: 900
     });
-  }, [selectedVenue?.id]);
+  }, [panTrigger]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -337,25 +352,36 @@ export const SpatialMap3D: React.FC<Props> = ({
       const price = calculatePrice(venue, squad);
       const travel = calculateTravel(userOrigin, venue);
       const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
+      const isOsm = venue.id.startsWith('osm-');
 
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `spatial-pin ${isSelected ? 'is-selected' : ''}`;
+      if (isOsm && !isSelected) {
+        el.style.padding = '3px 7px';
+        el.style.fontSize = '11px';
+        el.style.opacity = '0.9';
+      }
 
-      const dotColor =
-        venue.availabilityState === 'live'
-          ? '#10b981'
-          : venue.availabilityState === 'schedule'
-          ? '#f59e0b'
-          : '#0284c7';
+      const dotColor = isOsm
+        ? '#0ea5e9'
+        : venue.availabilityState === 'live'
+        ? '#10b981'
+        : venue.availabilityState === 'schedule'
+        ? '#f59e0b'
+        : '#0284c7';
 
       const priceShort =
-        price.perPersonPln === 0 ? '0 zł' : `${price.perPersonPln} zł/os.`;
+        price.perPersonPln === 0
+          ? '0 zł'
+          : isOsm
+          ? venue.shortName.slice(0, 14)
+          : `${price.perPersonPln} zł/os.`;
 
       el.innerHTML = `
         <span class="spatial-pin-dot" style="background:${isSelected ? '#ffffff' : dotColor}"></span>
         <span>${priceShort}</span>
-        <span style="opacity:0.75; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>
+        <span style="opacity:0.75; font-weight:600; font-size:10.5px;">· ${travel.carMinutes}m</span>
       `;
 
       el.addEventListener('click', (ev) => {
@@ -414,7 +440,7 @@ export const SpatialMap3D: React.FC<Props> = ({
             { label: 'do 3 km', val: 3 },
             { label: 'do 6 km', val: 6 },
             { label: 'do 12 km', val: 12 },
-            { label: 'Cała Warszawa', val: null }
+            { label: 'Całe miasto', val: null }
           ].map((opt) => (
             <button
               key={String(opt.val)}

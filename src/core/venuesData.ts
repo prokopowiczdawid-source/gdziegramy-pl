@@ -1,7 +1,8 @@
 import type { SportCategory, Venue } from './types';
+import { EXTRA_WARSAW_VENUES } from './venuesExtraData';
 
 export const SPORT_CATEGORIES: SportCategory[] = [
-  { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas wielosportowy · 14 realnych ośrodków', surfaceLabel: 'Wszystkie nawierzchnie' },
+  { id: 'all', label: 'Wszystkie aktywności', shortLabel: 'Wszystkie', courtThemeLabel: 'Atlas wielosportowy · 40 ośrodków + baza OSM Live', surfaceLabel: 'Wszystkie nawierzchnie' },
   { id: 'kosz', label: 'Koszykówka 5x5 & 3x3', shortLabel: 'Koszykówka', courtThemeLabel: 'Geometria FIBA · Łuk 6,75 m & Trumna', surfaceLabel: 'Parkiet PZKosz / Tartan' },
   { id: 'padel', label: 'Padel Indoor', shortLabel: 'Padel', courtThemeLabel: 'Klatka 20 × 10 m · Siatka & Linie serwisowe T', surfaceLabel: 'Mondo Supercourt WPT' },
   { id: 'pilka', label: 'Piłka nożna & Futsal', shortLabel: 'Piłka & Futsal', courtThemeLabel: 'Pole karne & Koło środkowe', surfaceLabel: 'Murawa FIFA / Parkiet futsal' },
@@ -517,7 +518,7 @@ export const WARSAW_VENUES: Venue[] = [
     address: 'ul. Myśliwiecka 9, 00-459 Warszawa',
     lat: 52.2194,
     lng: 21.0358,
-    realPhotoUrl: '/real-venues/agrykola.webp',
+    realPhotoUrl: './real-venues/agrykola.webp',
     photoSourceLabel: 'Zdjęcie rzeczywiste: WCSM Agrykola (ul. Myśliwiecka 9)',
     officialUrl: 'https://agrykola.eduwarszawa.pl/',
     sports: ['kalistenika', 'kosz', 'pilka'],
@@ -545,5 +546,6 @@ export const WARSAW_VENUES: Venue[] = [
       { id: 's1', name: 'Bieżnia Lekkoatletyczna 400m WCSM Agrykola', sportLabel: 'Bieganie / Interwały (0 zł)', specs: 'ul. Myśliwiecka 9 · Tartan otwarty', status: 'Dostępna bezpłatnie', heightMeters: 3, color: '#dc2626', offsetBox: [0, 6, 62, 32] },
       { id: 's2', name: 'Boiska Boczne Kosza & Kalistenika', sportLabel: 'Streetball + Street Workout (0 zł)', specs: 'Oświetlenie parkowe/stadionowe', status: 'Otwarte', heightMeters: 4, color: '#15803d', offsetBox: [0, -22, 46, 16] }
     ]
-  }
+  },
+  ...EXTRA_WARSAW_VENUES
 ];

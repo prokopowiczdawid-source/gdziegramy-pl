@@ -160,9 +160,27 @@ export const SportCourtPatternSvg: React.FC<{ sport: SportId; className?: string
   }
 };
 
-export const SportCharacterBanner: React.FC<{ sport: SportId; count: number; originLabel: string }> = ({
+export const SportCharacterBanner: React.FC<{
+  sport: SportId;
+  count: number;
+  verifiedCount: number;
+  osmCount: number;
+  osmLoading?: boolean;
+  includeOsmLive: boolean;
+  onToggleOsmLive: () => void;
+  hiddenOutdoorCount?: number;
+  onShowOutdoor?: () => void;
+  originLabel: string;
+}> = ({
   sport,
   count,
+  verifiedCount,
+  osmCount,
+  osmLoading,
+  includeOsmLive,
+  onToggleOsmLive,
+  hiddenOutdoorCount = 0,
+  onShowOutdoor,
   originLabel
 }) => {
   const meta = SPORT_CATEGORIES.find((c) => c.id === sport) || SPORT_CATEGORIES[0];
@@ -171,15 +189,61 @@ export const SportCharacterBanner: React.FC<{ sport: SportId; count: number; ori
       <div className="court-banner-watermark">
         <SportCourtPatternSvg sport={sport} />
       </div>
-      <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <div>
-          <div className="court-banner-eyebrow">{meta.courtThemeLabel}</div>
-          <div style={{ fontSize: 14, fontWeight: 800, marginTop: 1 }}>
-            {meta.label} · <span style={{ color: 'var(--accent)' }}>{count} obiektów</span>
+      <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+          <div>
+            <div className="court-banner-eyebrow">{meta.courtThemeLabel}</div>
+            <div style={{ fontSize: 14, fontWeight: 800, marginTop: 1 }}>
+              {meta.label} · <span style={{ color: 'var(--accent)' }}>{count} obiektów</span>
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 2 }}>
+              Od: <strong>{originLabel}</strong> · {verifiedCount} flagowych z cennikiem
+              {includeOsmLive && osmCount > 0 ? ` + ${osmCount} z OpenStreetMap` : ''}
+            </div>
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 2 }}>
-            Dystans liczony od: <strong>{originLabel}</strong> · {meta.surfaceLabel}
-          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={onToggleOsmLive}
+            style={{
+              border: `1px solid ${includeOsmLive ? 'var(--accent)' : 'var(--line-strong)'}`,
+              background: includeOsmLive ? 'var(--accent-soft)' : 'var(--bg-surface)',
+              color: includeOsmLive ? 'var(--accent)' : 'var(--ink-secondary)',
+              borderRadius: 999,
+              padding: '3px 9px',
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+            title="Automatycznie dociąga lokalne boiska, Orliki, baseny i kluby z bazy OpenStreetMap wokół wybranej ulicy w całej Polsce"
+          >
+            {osmLoading
+              ? '⟳ Pobieranie bazy OSM Polska...'
+              : includeOsmLive
+              ? `✓ Baza OSM Polska Live (${osmCount > 0 ? `+${osmCount}` : 'aktywna'})`
+              : '+ Włącz bazę OSM Polska Live'}
+          </button>
+
+          {hiddenOutdoorCount > 0 && onShowOutdoor && (
+            <button
+              type="button"
+              onClick={onShowOutdoor}
+              style={{
+                border: '1px dashed var(--court-line)',
+                background: 'var(--bg-surface)',
+                color: 'var(--ink-secondary)',
+                borderRadius: 999,
+                padding: '3px 9px',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              + {hiddenOutdoorCount} odkrytych (wyłącz „Pod dachem”)
+            </button>
+          )}
         </div>
       </div>
     </div>

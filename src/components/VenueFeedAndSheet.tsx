@@ -19,6 +19,13 @@ import { CourtBlueprintMedia, SportCharacterBanner } from './SportAtmosphere';
 interface FeedProps {
   activeSport: SportId;
   venues: Venue[];
+  verifiedCount: number;
+  osmCount: number;
+  osmLoading: boolean;
+  includeOsmLive: boolean;
+  onToggleOsmLive: () => void;
+  hiddenOutdoorCount: number;
+  onShowOutdoor: () => void;
   selectedVenueId: string | null;
   userOrigin: UserLocation;
   squad: SquadSettings;
@@ -32,6 +39,13 @@ interface FeedProps {
 export const VenueFeedList: React.FC<FeedProps> = ({
   activeSport,
   venues,
+  verifiedCount,
+  osmCount,
+  osmLoading,
+  includeOsmLive,
+  onToggleOsmLive,
+  hiddenOutdoorCount,
+  onShowOutdoor,
   selectedVenueId,
   userOrigin,
   squad,
@@ -46,6 +60,13 @@ export const VenueFeedList: React.FC<FeedProps> = ({
       <SportCharacterBanner
         sport={activeSport}
         count={venues.length}
+        verifiedCount={verifiedCount}
+        osmCount={osmCount}
+        osmLoading={osmLoading}
+        includeOsmLive={includeOsmLive}
+        onToggleOsmLive={onToggleOsmLive}
+        hiddenOutdoorCount={hiddenOutdoorCount}
+        onShowOutdoor={onShowOutdoor}
         originLabel={userOrigin.label}
       />
 
