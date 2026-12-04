@@ -46,6 +46,18 @@ export function parseLocalIsoDate(iso: string): Date {
   return new Date(y, m - 1, d, 12, 0, 0);
 }
 
+export function getDefaultTodayPlayDate(): PlayDateFilter {
+  const now = new Date();
+  const h = now.getHours();
+  const timeOfDay: TimeOfDayId =
+    h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'late';
+  return {
+    dateIso: toLocalIsoDate(now),
+    timeOfDay,
+    onlyOpen: false
+  };
+}
+
 export function getDefaultWeekendPlayDate(): PlayDateFilter {
   const now = new Date();
   const day = now.getDay();

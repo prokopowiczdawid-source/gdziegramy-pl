@@ -47,6 +47,32 @@ interface Props {
   onSelectVenue: (id: string) => void;
   onChangeRadius: (km: number | null) => void;
   onTogglePublicFree?: () => void;
+  onMapAvailabilityChange?: (unavailable: boolean) => void;
+  onCollapseMap?: () => void;
+}
+
+function detectWebGLSupport(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  try {
+    if (!window.WebGLRenderingContext) return false;
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
+        canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
+        canvas.getContext('experimental-webgl')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function lngLatToTileFloat(lng: number, lat: number, zoom: number): { x: number; y: number } {
+  const n = Math.pow(2, zoom);
+  const x = ((lng + 180) / 360) * n;
+  const latRad = (lat * Math.PI) / 180;
+  const y =
+    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  return { x, y };
 }
 
 function resolveMapStyleUrl(mode: 'light' | 'dark'): string {
@@ -75,7 +101,9 @@ export const SpatialMap3D: React.FC<Props> = ({
   onToggleFullScreenMap,
   onSelectVenue,
   onChangeRadius,
-  onTogglePublicFree
+  onTogglePublicFree,
+  onMapAvailabilityChange,
+  onCollapseMap
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -83,6 +111,8 @@ export const SpatialMap3D: React.FC<Props> = ({
   const originMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [is3DPitch, setIs3DPitch] = useState(true);
   const [viewportTick, setViewportTick] = useState(0);
+  const [webglUnavailable, setWebglUnavailable] = useState(() => !detectWebGLSupport());
+  const [zoom2d, setZoom2d] = useState(12);
   const venuesRef = useRef(venues);
   venuesRef.current = venues;
   const is3DPitchRef = useRef(is3DPitch);
@@ -303,21 +333,45 @@ export const SpatialMap3D: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    onMapAvailabilityChange?.(webglUnavailable);
+  }, [webglUnavailable, onMapAvailabilityChange]);
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: resolveMapStyleUrl(theme),
-      center: [userOrigin.lng, userOrigin.lat],
-      zoom: 12.0,
-      pitch: 48,
-      bearing: -14,
-      maxPitch: 72
-    });
+  useEffect(() => {
+    if (webglUnavailable || !containerRef.current || mapRef.current) return;
+
+    let map: maplibregl.Map | null = null;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: resolveMapStyleUrl(theme),
+        center: [userOrigin.lng, userOrigin.lat],
+        zoom: 12.0,
+        pitch: 48,
+        bearing: -14,
+        maxPitch: 72
+      });
+    } catch {
+      setWebglUnavailable(true);
+      onMapAvailabilityChange?.(true);
+      return;
+    }
 
     mapRef.current = map;
 
+    const handleContextLost = (ev: Event) => {
+      ev.preventDefault();
+      setWebglUnavailable(true);
+      onMapAvailabilityChange?.(true);
+    };
+
+    try {
+      map.getCanvas().addEventListener('webglcontextlost', handleContextLost, false);
+    } catch {
+      // Ignore if canvas unavailable
+    }
+
     map.on('load', () => {
+      if (!map) return;
       setupCustomLayers(map);
       updateDynamicGeoJSON(map);
       setViewportTick((t) => t + 1);
@@ -327,15 +381,20 @@ export const SpatialMap3D: React.FC<Props> = ({
       setViewportTick((t) => t + 1);
     });
 
-    const ro = new ResizeObserver(() => map.resize());
+    const ro = new ResizeObserver(() => map?.resize());
     ro.observe(containerRef.current);
 
     return () => {
+      try {
+        map?.getCanvas().removeEventListener('webglcontextlost', handleContextLost);
+      } catch {
+        // Ignore cleanup errors
+      }
       ro.disconnect();
-      map.remove();
+      map?.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [webglUnavailable]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -546,7 +605,7 @@ export const SpatialMap3D: React.FC<Props> = ({
       : openEligible;
 
     // Pick prioritized + geographically spread viewport pills (all remaining city venues still render on venue-dots-layer)
-    const MAX_DOM_PILLS = inViewport.length > 90 ? 60 : 85;
+    const MAX_DOM_PILLS = inViewport.length > 90 ? 34 : 58;
     let pillVenues: Venue[];
     if (inViewport.length <= MAX_DOM_PILLS) {
       pillVenues = inViewport;
@@ -640,9 +699,128 @@ export const SpatialMap3D: React.FC<Props> = ({
     map.easeTo({ bearing: map.getBearing() + delta, duration: 400 });
   };
 
+  const centerLat2d = selectedVenue?.lat ?? userOrigin.lat;
+  const centerLng2d = selectedVenue?.lng ?? userOrigin.lng;
+  const centerTile2d = lngLatToTileFloat(centerLng2d, centerLat2d, zoom2d);
+  const originTile2d = lngLatToTileFloat(userOrigin.lng, userOrigin.lat, zoom2d);
+  const baseTileX = Math.floor(centerTile2d.x);
+  const baseTileY = Math.floor(centerTile2d.y);
+  const fracX = centerTile2d.x - baseTileX;
+  const fracY = centerTile2d.y - baseTileY;
+  const maxTileIdx = Math.pow(2, zoom2d);
+
   return (
     <div className="map-pane">
-      <div ref={containerRef} className="maplibre-canvas-host" />
+      {webglUnavailable ? (
+        <div
+          className="fallback-2d-stage"
+          role="region"
+          aria-label={lang === 'en' ? '2D Sports Map' : 'Mapa obiektów 2D'}
+        >
+          {/* 3x3 OSM 2D Tile Grid over subtle coordinate grid backdrop */}
+          <div className="fallback-2d-grid-bg" />
+          <div className="fallback-2d-tiles" aria-hidden="true">
+            {[-1, 0, 1].map((dy) =>
+              [-1, 0, 1].map((dx) => {
+                const tx = (((baseTileX + dx) % maxTileIdx) + maxTileIdx) % maxTileIdx;
+                const ty = baseTileY + dy;
+                if (ty < 0 || ty >= maxTileIdx) return null;
+                const leftPx = (dx - fracX) * 256;
+                const topPx = (dy - fracY) * 256;
+                return (
+                  <img
+                    key={`${zoom2d}-${tx}-${ty}`}
+                    src={`https://tile.openstreetmap.org/${zoom2d}/${tx}/${ty}.png`}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    style={{
+                      position: 'absolute',
+                      left: `calc(50% + ${leftPx}px)`,
+                      top: `calc(50% + ${topPx}px)`,
+                      width: 256,
+                      height: 256,
+                      opacity: theme === 'dark' ? 0.55 : 0.9,
+                      filter: theme === 'dark' ? 'invert(0.9) hue-rotate(180deg)' : 'none',
+                      pointerEvents: 'none',
+                      userSelect: 'none'
+                    }}
+                  />
+                );
+              })
+            )}
+          </div>
+
+          {/* Origin Blue Beacon */}
+          <div
+            className="user-origin-beacon"
+            style={{
+              position: 'absolute',
+              left: `calc(50% + ${(originTile2d.x - centerTile2d.x) * 256}px)`,
+              top: `calc(50% + ${(originTile2d.y - centerTile2d.y) * 256}px)`,
+              transform: 'translate(-50%, -50%)',
+              zIndex: 8,
+              pointerEvents: 'none'
+            }}
+          >
+            <div className="beacon-pulse" />
+            <div className="beacon-core" />
+          </div>
+
+          {/* Interactive 2D Clickable Pins */}
+          {venues.slice(0, 28).map((venue) => {
+            const tilePos = lngLatToTileFloat(venue.lng, venue.lat, zoom2d);
+            const offsetX = (tilePos.x - centerTile2d.x) * 256;
+            const offsetY = (tilePos.y - centerTile2d.y) * 256;
+            if (Math.abs(offsetX) > 420 || Math.abs(offsetY) > 320) return null;
+            const isSelected = selectedVenue?.id === venue.id || hoveredVenueId === venue.id;
+            const { isPublicFree, label, cardMiniBadge } = getVenuePinDisplay(venue, isSelected);
+            const travel = calculateTravel(userOrigin, venue);
+            return (
+              <button
+                key={venue.id}
+                type="button"
+                className={`spatial-pin ${isSelected ? 'is-selected' : ''} ${isPublicFree ? 'is-public-free' : ''}`}
+                style={{
+                  position: 'absolute',
+                  left: `calc(50% + ${offsetX}px)`,
+                  top: `calc(50% + ${offsetY}px)`,
+                  transform: 'translate(-50%, -100%)',
+                  zIndex: isSelected ? 22 : 12
+                }}
+                title={`${venue.name} · ${travel.carMinutes} min`}
+                onClick={() => onSelectVenue(venue.id)}
+              >
+                <span className="spatial-pin-dot" />
+                <span>{label}</span>
+                {cardMiniBadge && <span className="spatial-pin-card-tag">{cardMiniBadge}</span>}
+              </button>
+            );
+          })}
+
+          <div className="fallback-2d-banner">
+            <span>
+              {lang === 'en'
+                ? '2D map mode (3D WebGL unavailable)'
+                : 'Widok mapy 2D (brak WebGL 3D w przeglądarce)'}
+            </span>
+            {onCollapseMap && (
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ height: 26, padding: '0 10px', fontSize: 11 }}
+                onClick={onCollapseMap}
+              >
+                {lang === 'en' ? 'Show full list' : 'Pokaż pełną listę'}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div ref={containerRef} className="maplibre-canvas-host" />
+      )}
 
       {/* Minimalist Top-Left Radius Pill */}
       <div className="map-top-left-hud">
@@ -658,6 +836,15 @@ export const SpatialMap3D: React.FC<Props> = ({
               cursor: 'pointer',
               color: 'var(--ink-primary)'
             }}
+            aria-label={
+              fullScreenMap
+                ? lang === 'en'
+                  ? 'Show list panel'
+                  : 'Pokaż listę obiektów'
+                : lang === 'en'
+                ? 'Expand map full screen'
+                : 'Rozwiń mapę na pełny ekran'
+            }
             title={
               fullScreenMap
                 ? lang === 'en'
@@ -721,6 +908,7 @@ export const SpatialMap3D: React.FC<Props> = ({
               type="button"
               onClick={() => setClickedSectorInfo(null)}
               style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--ink-muted)' }}
+              aria-label={t.close}
             >
               ✕
             </button>
@@ -728,21 +916,28 @@ export const SpatialMap3D: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Minimalist Right 3D Controls */}
+      {/* Minimalist Right Controls (adapts to 2D fallback mode) */}
       <div className="map-controls-dock">
         <div className="glass-control-card">
-          <button
-            type="button"
-            className={`ctrl-icon-btn ${is3DPitch ? 'active' : ''}`}
-            onClick={togglePitch}
-            title={lang === 'en' ? '3D / 2D camera' : 'Widok 3D / 2D'}
-          >
-            {is3DPitch ? '3D' : '2D'}
-          </button>
+          {!webglUnavailable && (
+            <button
+              type="button"
+              className={`ctrl-icon-btn ${is3DPitch ? 'active' : ''}`}
+              onClick={togglePitch}
+              title={lang === 'en' ? '3D / 2D camera' : 'Widok 3D / 2D'}
+            >
+              {is3DPitch ? '3D' : '2D'}
+            </button>
+          )}
           <button
             type="button"
             className="ctrl-icon-btn"
-            onClick={() => mapRef.current?.zoomIn({ duration: 250 })}
+            onClick={() =>
+              webglUnavailable
+                ? setZoom2d((z) => Math.min(16, z + 1))
+                : mapRef.current?.zoomIn({ duration: 250 })
+            }
+            aria-label={lang === 'en' ? 'Zoom in' : 'Przybliż'}
             title={lang === 'en' ? 'Zoom in' : 'Przybliż'}
           >
             <Plus size={16} />
@@ -750,38 +945,55 @@ export const SpatialMap3D: React.FC<Props> = ({
           <button
             type="button"
             className="ctrl-icon-btn"
-            onClick={() => mapRef.current?.zoomOut({ duration: 250 })}
+            onClick={() =>
+              webglUnavailable
+                ? setZoom2d((z) => Math.max(10, z - 1))
+                : mapRef.current?.zoomOut({ duration: 250 })
+            }
+            aria-label={lang === 'en' ? 'Zoom out' : 'Oddal'}
             title={lang === 'en' ? 'Zoom out' : 'Oddal'}
           >
             <Minus size={16} />
           </button>
-          <button
-            type="button"
-            className="ctrl-icon-btn"
-            onClick={() => rotateCamera(45)}
-            title={lang === 'en' ? 'Rotate 3D view' : 'Obróć kamerę 3D'}
-          >
-            <RotateCw size={15} />
-          </button>
-          <button
-            type="button"
-            className="ctrl-icon-btn"
-            onClick={() => rotateCamera(-45)}
-            title={lang === 'en' ? 'Rotate opposite' : 'Obróć w drugą stronę'}
-          >
-            <RotateCcw size={15} />
-          </button>
+          {!webglUnavailable && (
+            <>
+              <button
+                type="button"
+                className="ctrl-icon-btn"
+                onClick={() => rotateCamera(45)}
+                aria-label={lang === 'en' ? 'Rotate 3D view' : 'Obróć kamerę 3D'}
+                title={lang === 'en' ? 'Rotate 3D view' : 'Obróć kamerę 3D'}
+              >
+                <RotateCw size={15} />
+              </button>
+              <button
+                type="button"
+                className="ctrl-icon-btn"
+                onClick={() => rotateCamera(-45)}
+                aria-label={lang === 'en' ? 'Rotate opposite' : 'Obróć w drugą stronę'}
+                title={lang === 'en' ? 'Rotate opposite' : 'Obróć w drugą stronę'}
+              >
+                <RotateCcw size={15} />
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="ctrl-icon-btn"
             onClick={() => {
-              mapRef.current?.flyTo({
-                center: [userOrigin.lng, userOrigin.lat],
-                zoom: 12.2,
-                pitch: is3DPitch ? 48 : 0,
-                duration: 800
-              });
+              if (webglUnavailable) {
+                onSelectVenue('');
+                setZoom2d(12);
+              } else {
+                mapRef.current?.flyTo({
+                  center: [userOrigin.lng, userOrigin.lat],
+                  zoom: 12.2,
+                  pitch: is3DPitch ? 48 : 0,
+                  duration: 800
+                });
+              }
             }}
+            aria-label={lang === 'en' ? 'Center on my address' : 'Wróć do mojej ulicy'}
             title={lang === 'en' ? 'Center on my address' : 'Wróć do mojej ulicy'}
           >
             <LocateFixed size={15} />

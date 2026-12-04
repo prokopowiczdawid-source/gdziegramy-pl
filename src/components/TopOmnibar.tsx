@@ -281,8 +281,7 @@ export const TopOmnibar: React.FC<Props> = ({
                     color: 'var(--ink-primary)',
                     fontSize: 13,
                     flex: 1,
-                    minWidth: 0,
-                    outline: 'none'
+                    minWidth: 0
                   }}
                 />
                 <div style={{ width: 1, height: 18, background: 'var(--line-strong)' }} />
@@ -307,8 +306,7 @@ export const TopOmnibar: React.FC<Props> = ({
                     fontSize: 13,
                     fontWeight: 700,
                     width: 52,
-                    textAlign: 'center',
-                    outline: 'none'
+                    textAlign: 'center'
                   }}
                 />
               </div>

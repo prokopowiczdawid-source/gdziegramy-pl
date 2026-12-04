@@ -59,7 +59,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           </div>
           <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--ink-secondary, #475569)' }}>
             {isMap
-              ? 'Twoja lista obiektów i filtry po lewej nadal działają. Możesz też odświeżyć widok.'
+              ? 'Lista obiektów, ceny i filtry nadal działają poprawnie.'
               : 'Odśwież stronę, aby przywrócić pełny widok MoveToday.pl.'}
           </p>
           <button

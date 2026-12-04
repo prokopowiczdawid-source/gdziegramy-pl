@@ -80,8 +80,8 @@ export function evaluateCardPricing(
       displayLabel: freeLabel,
       baseDisplayLabel: freeLabel,
       cardBenefitApplied: false,
-      cardStatusBadge: lang === 'en' ? 'Public access 0 zł' : 'Wstęp bezpłatny 0 zł',
-      cardRuleDetail: lang === 'en' ? 'No card needed · Public' : 'Bez karty · obiekt publiczny',
+      cardStatusBadge: lang === 'en' ? 'Public access · no fee' : 'Ogólnodostępny · bez rezerwacji',
+      cardRuleDetail: lang === 'en' ? 'No card needed · Public municipal space' : 'Bez karty benefitowej · teren miejski',
       cardAccepted: true,
       priceVerified: true,
       showGroupTotal: false,
@@ -150,10 +150,6 @@ export function evaluateCardPricing(
   if (activeCard !== 'none' && accepted && discountPerCard === 0 && venue.pricingMode === 'person') {
     discountPerCard = venue.basePricePln;
   }
-  if (activeCard === 'multisport_light' as string) {
-    // fallback safety
-  }
-  // MultiSport Classic/Light may cover slightly fewer premium add-ons (still valid at base entry)
   if (activeCard === 'pzu_sport' && venue.sports.includes('rakiety') && venue.pricingMode === 'court') {
     discountPerCard = Math.max(discountPerCard, 15);
   }
@@ -232,7 +228,9 @@ export function evaluateCardPricing(
   const totalPln = Math.max(0, venue.basePricePln - savedByCardsPln);
   const perPersonPln = Math.round(totalPln / players);
   const rawPerPerson = Math.round(venue.basePricePln / players);
-  const withCardPerPerson = accepted && discountPerCard > 0 ? Math.max(0, rawPerPerson - discountPerCard) : rawPerPerson;
+  const exactBasePerPerson = venue.basePricePln / players;
+  const withCardPerPerson =
+    accepted && discountPerCard > 0 ? Math.max(0, Math.round(exactBasePerPerson - discountPerCard)) : rawPerPerson;
   const cardBenefitApplied = accepted && discountPerCard > 0 && effectiveCards > 0;
 
   let cardStatusBadge: string | undefined;
@@ -255,12 +253,12 @@ export function evaluateCardPricing(
     } else {
       cardStatusBadge =
         lang === 'en'
-          ? `-${discountPerCard} zł/card · saves ${savedByCardsPln} zł`
-          : `-${discountPerCard} zł/karta · rabat -${savedByCardsPln} zł`;
+          ? `-${discountPerCard} zł/card · total ${totalPln} zł (-${savedByCardsPln} zł)`
+          : `-${discountPerCard} zł/karta · po rabacie ${totalPln} zł (-${savedByCardsPln} zł)`;
       cardRuleDetail =
         lang === 'en'
-          ? `With card: ${withCardPerPerson} zł · No card: ${rawPerPerson} zł`
-          : `Z kartą: ${withCardPerPerson} zł · Bez karty: ${rawPerPerson} zł`;
+          ? `Per person: ${withCardPerPerson} zł (w/ card) · ${rawPerPerson} zł (no card) · avg ${perPersonPln} zł`
+          : `Rozliczenie: ${withCardPerPerson} zł (z kartą) · ${rawPerPerson} zł (bez karty) · śr. ${perPersonPln} zł`;
     }
   }
 
@@ -272,7 +270,7 @@ export function evaluateCardPricing(
     baseDisplayLabel: `${rawPerPerson} zł / ${lang === 'en' ? 'pp' : 'os.'}`,
     baseTotalPln: venue.basePricePln,
     cardDisplayLabel: cardBenefitApplied
-      ? `${perPersonPln} zł / ${lang === 'en' ? 'pp' : 'os.'}`
+      ? `${lang === 'en' ? 'avg ' : 'śr. '}${perPersonPln} zł / ${lang === 'en' ? 'pp' : 'os.'}`
       : undefined,
     cardBenefitApplied,
     cardStatusBadge,

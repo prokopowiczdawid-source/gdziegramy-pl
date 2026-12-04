@@ -53,6 +53,7 @@ export const SubmitVenueModal: React.FC<Props> = ({
   );
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const toggleCard = (id: Exclude<BenefitCardType, 'none'>) => {
     setAcceptedCards((prev) =>
@@ -62,7 +63,32 @@ export const SubmitVenueModal: React.FC<Props> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const cleanName = name.trim();
+    const cleanCity = city.trim();
+    const cleanPhone = phone.trim();
+
+    if (cleanName.length < 3) {
+      setFormError(
+        lang === 'en'
+          ? 'Enter a valid venue name (min. 3 characters).'
+          : 'Podaj pełną nazwę obiektu (min. 3 znaki).'
+      );
+      return;
+    }
+    if (cleanCity.length < 2) {
+      setFormError(lang === 'en' ? 'Enter a valid city name.' : 'Podaj poprawną nazwę miasta.');
+      return;
+    }
+    if (cleanPhone && cleanPhone.replace(/\D/g, '').length < 6) {
+      setFormError(
+        lang === 'en'
+          ? 'Phone number looks too short (min. 6 digits) or leave it blank.'
+          : 'Numer telefonu jest za krótki (min. 6 cyfr) albo zostaw pole puste.'
+      );
+      return;
+    }
+
+    setFormError(null);
     setSubmitting(true);
 
     let lat = targetVenue?.lat ?? userOrigin.lat + 0.004;
@@ -71,7 +97,7 @@ export const SubmitVenueModal: React.FC<Props> = ({
     if (!targetVenue && address.trim().length >= 3) {
       try {
         const matches = await searchPolishStreetAutocomplete(
-          `${address}, ${city}`,
+          `${address}, ${cleanCity}`,
           userOrigin.lat,
           userOrigin.lng
         );
@@ -87,60 +113,61 @@ export const SubmitVenueModal: React.FC<Props> = ({
     const cleanUrl =
       sanitizeHttpUrl(website) ||
       `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `${name.trim()} ${address.trim()} ${city}`
+        `${cleanName} ${address.trim()} ${cleanCity}`
       )}`;
 
     const newVenue: Venue = {
       ...(targetVenue || {
         id: `custom-${Date.now()}`,
-        shortName: name.trim().slice(0, 30),
-        district: city,
+        shortName: cleanName.slice(0, 30),
+        district: cleanCity,
         realPhotoUrl: null,
-        photoSourceLabel: `${city} · zgłoszony obiekt`,
+        photoSourceLabel: `${cleanCity} · podgląd lokalny`,
         categoryType: 'online',
         categoryLabel: isClaim
-          ? 'Zaktualizowany przez właściciela'
-          : 'Nowy obiekt (podgląd lokalny)',
+          ? 'Zaktualizowany lokalnie'
+          : 'Lokalny wpis (tylko w tej przeglądarce)',
         availabilityState: 'live',
         nextSlots: ['Sprawdź grafik'],
         pricingMode: sport === 'kosz' || sport === 'padel' || sport === 'pilka' || sport === 'siatka' || sport === 'rakiety' ? 'court' : 'person',
-        basePricePln: sport === 'fitness' || sport === 'basen' ? 35 : 150,
+        basePricePln: 0,
+        priceVerified: false,
         multisportDiscountPln: acceptedCards.length > 0 ? 15 : 0,
         googleRating: null,
         googleReviewsCount: null,
-        surface: indoor ? 'Obiekt kryty · zgłoszony' : 'Obiekt zewnętrzny · zgłoszony',
-        dimensions: `${city} · ${address || city}`,
-        equipmentNote: 'Obiekt dodany z formularza społecznościowego',
-        parkingInfo: address ? `Adres: ${address}, ${city}` : city,
+        surface: indoor ? 'Obiekt kryty · wpis lokalny' : 'Obiekt zewnętrzny · wpis lokalny',
+        dimensions: `${cleanCity} · ${address.trim() || cleanCity}`,
+        equipmentNote: 'Wpis dodany lokalnie w przeglądarce użytkownika',
+        parkingInfo: address.trim() ? `Adres: ${address.trim()}, ${cleanCity}` : cleanCity,
         email: '',
         highlights: [hours],
         sectors3D: [
           {
             id: 's1',
-            name: name.trim().slice(0, 34),
+            name: cleanName.slice(0, 34),
             sportLabel: hours,
-            specs: address || city,
-            status: 'Zgłoszono',
+            specs: address.trim() || cleanCity,
+            status: 'Wpis lokalny',
             heightMeters: indoor ? 10 : 3,
             color: '#16a34a',
             offsetBox: [0, 0, 36, 22]
           }
         ]
       }),
-      city: city.trim() || 'Polska',
-      name: name.trim(),
-      shortName: name.trim().slice(0, 30),
-      address: address.trim() || city,
+      city: cleanCity,
+      name: cleanName,
+      shortName: cleanName.slice(0, 30),
+      address: address.trim() || cleanCity,
       lat,
       lng,
       officialUrl: cleanUrl,
       sports: targetVenue ? Array.from(new Set([sport, ...targetVenue.sports])) : [sport],
       indoor,
-      shelterBadge: indoor ? 'Obiekt kryty · Zgłoszony' : 'Obiekt otwarty · Zgłoszony',
+      shelterBadge: indoor ? 'Obiekt kryty · Wpis lokalny' : 'Obiekt otwarty · Wpis lokalny',
       temperatureInfo: hours,
       availabilityHeadline: hours,
       acceptedCards,
-      phone: phone.trim()
+      phone: cleanPhone
     };
 
     const submissionPayload = JSON.stringify(
@@ -152,7 +179,7 @@ export const SubmitVenueModal: React.FC<Props> = ({
         sports: newVenue.sports,
         acceptedCards,
         hours,
-        phone,
+        phone: cleanPhone,
         website: cleanUrl
       },
       null,
@@ -166,28 +193,69 @@ export const SubmitVenueModal: React.FC<Props> = ({
     onAddOrUpdateVenue(newVenue);
     setSubmitting(false);
     setDone(true);
-    setTimeout(() => onClose(), 1100);
+    setTimeout(() => onClose(), 950);
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 520, maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-card"
+        style={{ maxWidth: 520, maxHeight: '90dvh', overflowY: 'auto', overflowX: 'hidden' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           {t.submitModalEyebrow}
         </div>
-        <h3 style={{ margin: '4px 0 12px', fontSize: 18 }}>
+        <h3 style={{ margin: '4px 0 8px', fontSize: 18 }}>
           {isClaim ? t.submitModalTitleClaim : t.submitModalTitleNew}
         </h3>
+        <div
+          style={{
+            marginBottom: 12,
+            padding: '8px 10px',
+            borderRadius: 10,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--line-soft)',
+            fontSize: 12,
+            color: 'var(--ink-secondary)',
+            lineHeight: 1.45
+          }}
+        >
+          {lang === 'en'
+            ? 'Saved locally in your browser only (you can delete it anytime from the card) and copied as JSON.'
+            : 'Zapis lokalny — obiekt będzie widoczny wyłącznie w Twojej przeglądarce (możesz go później usunąć z listy), a dane skopiują się do schowka.'}
+        </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 10 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {formError && (
+          <div
+            role="alert"
+            style={{
+              marginBottom: 10,
+              padding: '8px 10px',
+              borderRadius: 10,
+              background: 'var(--rose-tint)',
+              color: 'var(--rose)',
+              fontSize: 12,
+              fontWeight: 700
+            }}
+          >
+            {formError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 10 }} noValidate>
+          <div className="modal-form-grid-2">
             <label className="form-field-lbl">
               <span>{lang === 'en' ? 'Venue name *' : 'Nazwa obiektu / klubu *'}</span>
               <input
                 type="text"
                 required
+                minLength={3}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder={lang === 'en' ? 'e.g. Boxing Gym / School Hall' : 'np. Hala LO / Klub Sportowy'}
                 className="form-input"
               />
@@ -197,8 +265,12 @@ export const SubmitVenueModal: React.FC<Props> = ({
               <input
                 type="text"
                 required
+                minLength={2}
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
+                onChange={(e) => {
+                  setCity(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 className="form-input"
               />
             </label>
@@ -217,7 +289,7 @@ export const SubmitVenueModal: React.FC<Props> = ({
             </div>
           </label>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div className="modal-form-grid-2">
             <label className="form-field-lbl">
               <span>{lang === 'en' ? 'Primary sport' : 'Główna dyscyplina'}</span>
               <select
@@ -244,11 +316,11 @@ export const SubmitVenueModal: React.FC<Props> = ({
             </label>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div className="modal-form-grid-2">
             <label className="form-field-lbl">
               <span>{lang === 'en' ? 'Official website / photo link' : 'Oficjalna strona WWW'}</span>
               <input
-                type="text"
+                type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://..."
@@ -258,9 +330,12 @@ export const SubmitVenueModal: React.FC<Props> = ({
             <label className="form-field-lbl">
               <span>{lang === 'en' ? 'Phone number' : 'Telefon do rezerwacji'}</span>
               <input
-                type="text"
+                type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="+48 ..."
                 className="form-input"
               />
@@ -299,12 +374,12 @@ export const SubmitVenueModal: React.FC<Props> = ({
             />
           </label>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 6 }}>
-            <span style={{ fontSize: 11, color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <div className="modal-footer-bar">
+            <span style={{ fontSize: 11.5, color: 'var(--ink-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <MapPin size={12} />
-              {lang === 'en' ? 'Instant local map preview' : 'Natychmiastowy podgląd na mapie'}
+              {lang === 'en' ? 'Local preview only' : 'Tylko podgląd lokalny'}
             </span>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginLeft: 'auto' }}>
               <button type="button" className="pill-btn" onClick={onClose}>
                 {t.close}
               </button>

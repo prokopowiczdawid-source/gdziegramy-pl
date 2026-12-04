@@ -7,7 +7,9 @@ import {
   ExternalLink,
   Clock,
   Ban,
-  CreditCard
+  CreditCard,
+  Trash2,
+  Map as MapIcon
 } from 'lucide-react';
 import type {
   LangCode,
@@ -39,6 +41,9 @@ interface FeedProps {
   squad: SquadSettings;
   hiddenOutdoorCount: number;
   hiddenByCardCount: number;
+  map3dUnavailable?: boolean;
+  mapCollapsed?: boolean;
+  onShowMap?: () => void;
   onShowOutdoor: () => void;
   onResetCardFilter: () => void;
   onSelectVenue: (id: string | null) => void;
@@ -46,6 +51,7 @@ interface FeedProps {
   onZoom3DComplex: (id: string) => void;
   onOpenBookingModal: (venue: Venue, slot?: string) => void;
   onOpenSubmitModal: (venue?: Venue) => void;
+  onDeleteCustomVenue?: (id: string) => void;
   onOpenPrivacyModal?: () => void;
 }
 
@@ -59,6 +65,9 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   squad,
   hiddenOutdoorCount,
   hiddenByCardCount,
+  map3dUnavailable = false,
+  mapCollapsed = false,
+  onShowMap,
   onShowOutdoor,
   onResetCardFilter,
   onSelectVenue,
@@ -66,6 +75,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   onZoom3DComplex,
   onOpenBookingModal,
   onOpenSubmitModal,
+  onDeleteCustomVenue,
   onOpenPrivacyModal
 }) => {
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -97,6 +107,18 @@ export const VenueFeedList: React.FC<FeedProps> = ({
       <div className="feed-ambient-watermark" aria-hidden="true">
         <SportCourtPatternSvg sport={activeSport} />
       </div>
+
+      {mapCollapsed && onShowMap && (
+        <div style={{ position: 'relative', zIndex: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderRadius: 12, background: 'var(--bg-surface)', border: '1px solid var(--line-soft)', fontSize: 12 }}>
+          <span style={{ color: 'var(--ink-secondary)', fontWeight: 600 }}>
+            {lang === 'en' ? 'Map hidden (2D unavailable/collapsed)' : 'Mapa zwinięta — pełny widok listy'}
+          </span>
+          <button type="button" className="pill-btn" style={{ height: 28, padding: '0 10px' }} onClick={onShowMap}>
+            <MapIcon size={13} />
+            <span>{lang === 'en' ? 'Show map' : 'Pokaż mapę'}</span>
+          </button>
+        </div>
+      )}
 
       {venues.length === 0 && (
         <div
@@ -143,14 +165,24 @@ export const VenueFeedList: React.FC<FeedProps> = ({
           .replace(/,?\s*\d{2}-\d{3}\s+[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż-]+$/i, '')
           .trim();
 
+        const isCustomLocal = venue.id.startsWith('custom-');
+
         return (
           <article
             key={venue.id}
             ref={(el) => {
               cardRefs.current[venue.id] = el;
             }}
+            tabIndex={0}
+            aria-expanded={isSelected}
             className={`venue-card ${isSelected ? 'selected' : ''} ${!avail.isOpen ? 'is-closed-day' : ''}`}
             onClick={() => onSelectVenue(isSelected ? null : venue.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectVenue(isSelected ? null : venue.id);
+              }
+            }}
             onMouseEnter={() => onHoverVenue(venue.id)}
             onMouseLeave={() => onHoverVenue(null)}
           >
@@ -168,7 +200,11 @@ export const VenueFeedList: React.FC<FeedProps> = ({
 
               <div className="media-top-badges">
                 <span className={`frosted-chip ${venue.pricingMode === 'free' ? 'is-public-free' : ''}`}>
-                  {contextualBadge}
+                  {isCustomLocal
+                    ? lang === 'en'
+                      ? 'Local entry'
+                      : 'Wpis lokalny'
+                    : contextualBadge}
                 </span>
                 {venue.googleRating !== null && (
                   <span
@@ -210,11 +246,6 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                   >
                     {price.baseDisplayLabel}
                   </div>
-                  {venue.pricingMode === 'free' && (
-                    <div style={{ fontSize: 10.5, fontWeight: 700, color: '#16a34a' }}>
-                      {lang === 'en' ? 'Public · Free access' : 'Publiczne · bez opłat'}
-                    </div>
-                  )}
                   {price.showGroupTotal && price.baseTotalPln ? (
                     <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
                       {price.baseTotalPln} zł {t.totalPrice}
@@ -223,11 +254,21 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                   {price.cardBenefitApplied && price.cardDisplayLabel && (
                     <span
                       className="card-price-chip mono"
-                      title={lang === 'en' ? 'Price with your active card' : 'Cena z Twoją kartą'}
+                      title={
+                        venue.pricingMode === 'court'
+                          ? lang === 'en'
+                            ? 'Group average per person after card discount'
+                            : 'Średnio na osobę po rabacie karty na kort/halę'
+                          : lang === 'en'
+                          ? 'Price with your active card'
+                          : 'Cena z Twoją kartą'
+                      }
                     >
                       <CreditCard size={10} />
                       <span>
-                        {price.cardDisplayLabel} {lang === 'en' ? 'card' : 'z kartą'}
+                        {venue.pricingMode === 'court'
+                          ? price.cardDisplayLabel
+                          : `${price.cardDisplayLabel} ${lang === 'en' ? 'card' : 'z kartą'}`}
                       </span>
                     </span>
                   )}
@@ -338,11 +379,30 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                     <button
                       type="button"
                       className="pill-btn"
-                      style={{ flex: 1, justifyContent: 'center' }}
-                      onClick={() => onZoom3DComplex(venue.id)}
+                      disabled={map3dUnavailable}
+                      title={
+                        map3dUnavailable
+                          ? lang === 'en'
+                            ? '3D building view requires WebGL in your browser (2D map is active)'
+                            : 'Widok bryły 3D wymaga WebGL (aktywna jest mapa 2D)'
+                          : t.zoom3d
+                      }
+                      style={{
+                        flex: 1,
+                        justifyContent: 'center',
+                        opacity: map3dUnavailable ? 0.58 : 1,
+                        cursor: map3dUnavailable ? 'not-allowed' : 'pointer'
+                      }}
+                      onClick={() => !map3dUnavailable && onZoom3DComplex(venue.id)}
                     >
                       <Box size={13} style={{ color: 'var(--accent)' }} />
-                      <span>{t.zoom3d}</span>
+                      <span>
+                        {map3dUnavailable
+                          ? lang === 'en'
+                            ? '3D needs WebGL'
+                            : '3D wymaga WebGL'
+                          : t.zoom3d}
+                      </span>
                     </button>
 
                     <button
@@ -397,7 +457,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                     })()}
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 11 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 11 }}>
                     {!venue.officialUrl.includes('openstreetmap.org') && !venue.realPhotoUrl ? (
                       <a
                         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -418,22 +478,45 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                     ) : (
                       <span />
                     )}
-                    <button
-                      type="button"
-                      onClick={() => onOpenSubmitModal(venue)}
-                      style={{
-                        border: 'none',
-                        background: 'transparent',
-                        padding: 0,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: 'var(--ink-muted)',
-                        cursor: 'pointer',
-                        textDecoration: 'underline'
-                      }}
-                    >
-                      {t.claimVenueLink}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      {isCustomLocal && onDeleteCustomVenue && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCustomVenue(venue.id)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            padding: 0,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: 'var(--rose)',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4
+                          }}
+                        >
+                          <Trash2 size={11} />
+                          <span>{lang === 'en' ? 'Delete local' : 'Usuń lokalny wpis'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onOpenSubmitModal(venue)}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 0,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          color: 'var(--ink-muted)',
+                          cursor: 'pointer',
+                          textDecoration: 'underline'
+                        }}
+                      >
+                        {t.claimVenueLink}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

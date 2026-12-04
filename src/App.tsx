@@ -23,7 +23,7 @@ import {
   TIME_OF_DAY_OPTIONS,
   evaluateVenueAvailability,
   formatFullDayName,
-  getDefaultWeekendPlayDate
+  getDefaultTodayPlayDate
 } from './core/scheduleEngine';
 import { trackEvent } from './core/analytics';
 import { parseStoredCustomVenues, sanitizeHttpUrl } from './core/security';
@@ -72,12 +72,12 @@ function readInitialQueryParams(): {
   publicOnly: boolean;
 } {
   if (typeof window === 'undefined') {
-    return { lang: 'pl', sport: 'kosz', origin: PRESET_STREETS[1], publicOnly: false };
+    return { lang: 'pl', sport: 'all', origin: PRESET_STREETS[1], publicOnly: false };
   }
   const params = new URLSearchParams(window.location.search);
   const langParam = params.get('lang') === 'en' ? 'en' : 'pl';
   const rawSport = (params.get('sport') || '').toLowerCase() as SportId;
-  const sport: SportId = VALID_SPORT_IDS.has(rawSport) ? rawSport : 'kosz';
+  const sport: SportId = VALID_SPORT_IDS.has(rawSport) ? rawSport : 'all';
   const publicOnly = params.get('public') === '1' || params.get('publiczne') === '1';
 
   const rawCity = params.get('city') || params.get('miasto') || '';
@@ -98,7 +98,7 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [activeSport, setActiveSport] = useState<SportId>(initialQuery.sport);
   const [userOrigin, setUserOrigin] = useState<UserLocation>(initialQuery.origin);
-  const [playDate, setPlayDate] = useState<PlayDateFilter>(() => getDefaultWeekendPlayDate());
+  const [playDate, setPlayDate] = useState<PlayDateFilter>(() => getDefaultTodayPlayDate());
   const [squad, setSquad] = useState<SquadSettings>({
     players: 6,
     sportCards: 3,
@@ -133,6 +133,8 @@ export const App: React.FC = () => {
     }
   });
   const [fullScreenMap, setFullScreenMap] = useState(false);
+  const [map3dUnavailable, setMap3dUnavailable] = useState(false);
+  const [mapCollapsed, setMapCollapsed] = useState(false);
 
   const [bookingModal, setBookingModal] = useState<{ venue: Venue; slot?: string } | null>(null);
   const [submitModal, setSubmitModal] = useState<{ targetVenue?: Venue } | null>(null);
@@ -185,7 +187,7 @@ export const App: React.FC = () => {
     } else if (userOrigin.source === 'city' && userOrigin.cityName === 'Warszawa') {
       params.set('city', 'Warszawa');
     }
-    if (activeSport !== 'kosz') params.set('sport', activeSport);
+    if (activeSport !== 'all') params.set('sport', activeSport);
     if (squad.publicFreeOnly) params.set('public', '1');
     if (lang === 'en') params.set('lang', 'en');
     const qs = params.toString();
@@ -257,6 +259,21 @@ export const App: React.FC = () => {
     });
     setSelectedVenueId(venue.id);
     setPanTrigger((n) => n + 1);
+  };
+
+  const handleDeleteCustomVenue = (id: string) => {
+    setCustomVenues((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      try {
+        localStorage.setItem(CUSTOM_VENUES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota
+      }
+      return next;
+    });
+    if (selectedVenueId === id) {
+      setSelectedVenueId(null);
+    }
   };
 
   const allCombinedVenues = useMemo(() => {
@@ -422,7 +439,7 @@ export const App: React.FC = () => {
         onOpenAddVenue={() => setSubmitModal({})}
       />
 
-      <main className={`spatial-stage ${fullScreenMap ? 'fullscreen-map' : ''}`}>
+      <main className={`spatial-stage ${fullScreenMap ? 'fullscreen-map' : ''} ${mapCollapsed ? 'map-collapsed' : ''}`}>
         {!fullScreenMap && (
           <VenueFeedList
             lang={lang}
@@ -434,6 +451,9 @@ export const App: React.FC = () => {
             squad={squad}
             hiddenOutdoorCount={hiddenOutdoorCount}
             hiddenByCardCount={hiddenByCardCount}
+            map3dUnavailable={map3dUnavailable}
+            mapCollapsed={mapCollapsed}
+            onShowMap={() => setMapCollapsed(false)}
             onShowOutdoor={() => setSquad((s) => ({ ...s, winterIndoorOnly: false }))}
             onResetCardFilter={() => setSquad((s) => ({ ...s, onlyCardAccepted: false }))}
             onSelectVenue={handleSelectVenueFromFeed}
@@ -447,51 +467,58 @@ export const App: React.FC = () => {
               setBookingModal({ venue, slot });
             }}
             onOpenSubmitModal={(venue) => setSubmitModal({ targetVenue: venue })}
+            onDeleteCustomVenue={handleDeleteCustomVenue}
             onOpenPrivacyModal={() => setPrivacyModalOpen(true)}
           />
         )}
 
-        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-          <ErrorBoundary scope="map">
-            <SpatialMap3D
-              lang={lang}
-              venues={filteredVenues}
-              selectedVenue={selectedVenue}
-              hoveredVenueId={hoveredVenueId}
-              userOrigin={userOrigin}
-              playDate={playDate}
-              squad={squad}
-              theme={theme}
-              focusTrigger={focusTrigger}
-              panTrigger={panTrigger}
-              sportOverviewTrigger={sportOverviewTrigger}
-              fullScreenMap={fullScreenMap}
-              onToggleFullScreenMap={() => setFullScreenMap((f) => !f)}
-              onSelectVenue={(id) => {
-                if (fullScreenMap) setFullScreenMap(false);
-                setSelectedVenueId(id);
-                const target = filteredVenues.find((v) => v.id === id);
-                trackEvent('venue_select', {
-                  venueId: id,
-                  sport: target?.sports[0] || activeSport,
-                  isPublicFree: target?.pricingMode === 'free' || target?.categoryType === 'public_free'
-                });
-              }}
-              onChangeRadius={(km) => setSquad((s) => ({ ...s, maxRadiusKm: km }))}
-              onTogglePublicFree={() =>
-                setSquad((s) => {
-                  const next = !s.publicFreeOnly;
-                  trackEvent('filter_change', { publicFreeOnly: next });
-                  return {
-                    ...s,
-                    publicFreeOnly: next,
-                    winterIndoorOnly: next ? false : s.winterIndoorOnly
-                  };
-                })
-              }
-            />
-          </ErrorBoundary>
-        </div>
+        {!mapCollapsed && (
+          <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+            <ErrorBoundary scope="map">
+              <SpatialMap3D
+                lang={lang}
+                venues={filteredVenues}
+                selectedVenue={selectedVenue}
+                hoveredVenueId={hoveredVenueId}
+                userOrigin={userOrigin}
+                playDate={playDate}
+                squad={squad}
+                theme={theme}
+                focusTrigger={focusTrigger}
+                panTrigger={panTrigger}
+                sportOverviewTrigger={sportOverviewTrigger}
+                fullScreenMap={fullScreenMap}
+                onToggleFullScreenMap={() => setFullScreenMap((f) => !f)}
+                onSelectVenue={(id) => {
+                  if (fullScreenMap) setFullScreenMap(false);
+                  setSelectedVenueId(id);
+                  if (id) {
+                    const target = filteredVenues.find((v) => v.id === id);
+                    trackEvent('venue_select', {
+                      venueId: id,
+                      sport: target?.sports[0] || activeSport,
+                      isPublicFree: target?.pricingMode === 'free' || target?.categoryType === 'public_free'
+                    });
+                  }
+                }}
+                onChangeRadius={(km) => setSquad((s) => ({ ...s, maxRadiusKm: km }))}
+                onTogglePublicFree={() =>
+                  setSquad((s) => {
+                    const next = !s.publicFreeOnly;
+                    trackEvent('filter_change', { publicFreeOnly: next });
+                    return {
+                      ...s,
+                      publicFreeOnly: next,
+                      winterIndoorOnly: next ? false : s.winterIndoorOnly
+                    };
+                  })
+                }
+                onMapAvailabilityChange={setMap3dUnavailable}
+                onCollapseMap={() => setMapCollapsed(true)}
+              />
+            </ErrorBoundary>
+          </div>
+        )}
       </main>
 
       {bookingModal && modalPrice && (
@@ -535,16 +562,35 @@ export const App: React.FC = () => {
                 <span>
                   {t.squadSummary}: <strong>{squad.players}</strong>{' '}
                   {squad.activeCard !== 'none' ? `(${squad.sportCards}× ${activeCardLabel})` : ''} →{' '}
-                  <strong>{modalPrice.baseDisplayLabel}</strong>
-                  {modalPrice.cardBenefitApplied && modalPrice.cardDisplayLabel ? (
+                  {modalPrice.showGroupTotal && modalPrice.baseTotalPln ? (
                     <>
-                      {' '}
-                      · <strong style={{ color: '#15803d' }}>{modalPrice.cardDisplayLabel} ({lang === 'en' ? 'w/ card' : 'z kartą'})</strong>
+                      <strong>{modalPrice.totalPln} zł {t.totalPrice}</strong>
+                      {modalPrice.cardBenefitApplied && modalPrice.savedByCardsPln > 0 ? (
+                        <>
+                          {' '}
+                          <span style={{ color: 'var(--ink-muted)' }}>
+                            ({lang === 'en' ? `was ${modalPrice.baseTotalPln} zł` : `przed rabatem ${modalPrice.baseTotalPln} zł`})
+                          </span>
+                        </>
+                      ) : null}
+                      {modalPrice.cardBenefitApplied && modalPrice.cardDisplayLabel ? (
+                        <>
+                          {' '}
+                          · <strong style={{ color: '#15803d' }}>{modalPrice.cardDisplayLabel}</strong>
+                        </>
+                      ) : null}
                     </>
-                  ) : null}
-                  {modalPrice.showGroupTotal && modalPrice.baseTotalPln
-                    ? ` (${modalPrice.totalPln} zł ${t.totalPrice})`
-                    : ''}
+                  ) : (
+                    <>
+                      <strong>{modalPrice.baseDisplayLabel}</strong>
+                      {modalPrice.cardBenefitApplied && modalPrice.cardDisplayLabel ? (
+                        <>
+                          {' '}
+                          · <strong style={{ color: '#15803d' }}>{modalPrice.cardDisplayLabel} ({lang === 'en' ? 'w/ card' : 'z kartą'})</strong>
+                        </>
+                      ) : null}
+                    </>
+                  )}
                 </span>
               </div>
               {modalPrice.cardStatusBadge && (
