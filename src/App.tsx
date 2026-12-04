@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Calendar, Users, CreditCard } from 'lucide-react';
 import type {
   LangCode,
@@ -25,10 +25,16 @@ import {
   formatFullDayName,
   getDefaultWeekendPlayDate
 } from './core/scheduleEngine';
+import { trackEvent } from './core/analytics';
+import { parseStoredCustomVenues, sanitizeHttpUrl } from './core/security';
 import { TopOmnibar } from './components/TopOmnibar';
 import { SpatialMap3D } from './components/SpatialMap3D';
 import { VenueFeedList } from './components/VenueFeedAndSheet';
-import { SubmitVenueModal } from './components/SubmitVenueModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+const SubmitVenueModal = lazy(() =>
+  import('./components/SubmitVenueModal').then((m) => ({ default: m.SubmitVenueModal }))
+);
 
 const CUSTOM_VENUES_STORAGE_KEY = 'movetoday_custom_venues_v1';
 const LEGACY_CUSTOM_VENUES_KEYS = ['spoceni_custom_venues_v1', 'gdziegramy_custom_venues_v1'];
@@ -118,8 +124,9 @@ export const App: React.FC = () => {
     try {
       const raw =
         localStorage.getItem(CUSTOM_VENUES_STORAGE_KEY) ||
-        LEGACY_CUSTOM_VENUES_KEYS.map((k) => localStorage.getItem(k)).find(Boolean);
-      return raw ? (JSON.parse(raw) as Venue[]) : [];
+        LEGACY_CUSTOM_VENUES_KEYS.map((k) => localStorage.getItem(k)).find(Boolean) ||
+        null;
+      return parseStoredCustomVenues(raw);
     } catch {
       return [];
     }
@@ -132,6 +139,15 @@ export const App: React.FC = () => {
   const inquiryRef = useRef<HTMLTextAreaElement | null>(null);
 
   const t = UI_TEXT[lang];
+
+  useEffect(() => {
+    trackEvent('app_view', {
+      lang: initialQuery.lang,
+      sport: initialQuery.sport,
+      city: initialQuery.origin.cityName || 'Warszawa',
+      publicFreeOnly: initialQuery.publicOnly
+    });
+  }, [initialQuery]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -199,6 +215,7 @@ export const App: React.FC = () => {
   }, [userOrigin.lat, userOrigin.lng, userOrigin.cityName, userOrigin.source, activeSport, bakedTop20Venues]);
 
   const handleSelectSport = (id: SportId) => {
+    trackEvent('sport_select', { sport: id });
     setActiveSport(id);
     setSelectedVenueId(null);
     if (id === 'kalistenika') {
@@ -208,6 +225,11 @@ export const App: React.FC = () => {
   };
 
   const handleSaveCustomVenue = (venue: Venue) => {
+    const isClaim = customVenues.every((p) => p.id !== venue.id) && allCombinedVenues.some((v) => v.id === venue.id);
+    trackEvent(isClaim ? 'venue_claim' : 'venue_submit', {
+      sport: venue.sports[0],
+      city: venue.city
+    });
     setCustomVenues((prev) => {
       const next = [venue, ...prev.filter((p) => p.id !== venue.id)];
       try {
@@ -308,7 +330,15 @@ export const App: React.FC = () => {
 
   const handleSelectVenueFromFeed = (id: string | null) => {
     setSelectedVenueId(id);
-    if (id) setPanTrigger((n) => n + 1);
+    if (id) {
+      setPanTrigger((n) => n + 1);
+      const target = filteredVenues.find((v) => v.id === id);
+      trackEvent('venue_select', {
+        venueId: id,
+        sport: target?.sports[0] || activeSport,
+        isPublicFree: target?.pricingMode === 'free' || target?.categoryType === 'public_free'
+      });
+    }
   };
 
   const trigger3DComplexZoom = (id: string) => {
@@ -354,13 +384,23 @@ export const App: React.FC = () => {
         onSelectSport={handleSelectSport}
         userOrigin={userOrigin}
         onChangeOrigin={(loc) => {
+          trackEvent('city_switch', { city: loc.cityName || loc.source });
           setSelectedVenueId(null);
           setUserOrigin(loc);
         }}
         playDate={playDate}
         onChangePlayDate={setPlayDate}
         squad={squad}
-        onChangeSquad={(s) => setSquad(s.winterIndoorOnly ? { ...s, publicFreeOnly: false } : s)}
+        onChangeSquad={(s) => {
+          const next = s.winterIndoorOnly ? { ...s, publicFreeOnly: false } : s;
+          trackEvent('filter_change', {
+            activeCard: next.activeCard,
+            onlyCardAccepted: next.onlyCardAccepted,
+            publicFreeOnly: next.publicFreeOnly,
+            winterIndoorOnly: next.winterIndoorOnly
+          });
+          setSquad(next);
+        }}
         theme={theme}
         onToggleTheme={() => setTheme((cur) => (cur === 'light' ? 'dark' : 'light'))}
         onOpenAddVenue={() => setSubmitModal({})}
@@ -383,43 +423,58 @@ export const App: React.FC = () => {
             onSelectVenue={handleSelectVenueFromFeed}
             onHoverVenue={setHoveredVenueId}
             onZoom3DComplex={trigger3DComplexZoom}
-            onOpenBookingModal={(venue, slot) => setBookingModal({ venue, slot })}
+            onOpenBookingModal={(venue, slot) => {
+              trackEvent('booking_modal_open', {
+                venueId: venue.id,
+                sport: venue.sports[0]
+              });
+              setBookingModal({ venue, slot });
+            }}
             onOpenSubmitModal={(venue) => setSubmitModal({ targetVenue: venue })}
             onOpenPrivacyModal={() => setPrivacyModalOpen(true)}
           />
         )}
 
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-          <SpatialMap3D
-            lang={lang}
-            venues={filteredVenues}
-            selectedVenue={selectedVenue}
-            hoveredVenueId={hoveredVenueId}
-            userOrigin={userOrigin}
-            playDate={playDate}
-            squad={squad}
-            theme={theme}
-            focusTrigger={focusTrigger}
-            panTrigger={panTrigger}
-            sportOverviewTrigger={sportOverviewTrigger}
-            fullScreenMap={fullScreenMap}
-            onToggleFullScreenMap={() => setFullScreenMap((f) => !f)}
-            onSelectVenue={(id) => {
-              if (fullScreenMap) setFullScreenMap(false);
-              setSelectedVenueId(id);
-            }}
-            onChangeRadius={(km) => setSquad((s) => ({ ...s, maxRadiusKm: km }))}
-            onTogglePublicFree={() =>
-              setSquad((s) => {
-                const next = !s.publicFreeOnly;
-                return {
-                  ...s,
-                  publicFreeOnly: next,
-                  winterIndoorOnly: next ? false : s.winterIndoorOnly
-                };
-              })
-            }
-          />
+          <ErrorBoundary scope="map">
+            <SpatialMap3D
+              lang={lang}
+              venues={filteredVenues}
+              selectedVenue={selectedVenue}
+              hoveredVenueId={hoveredVenueId}
+              userOrigin={userOrigin}
+              playDate={playDate}
+              squad={squad}
+              theme={theme}
+              focusTrigger={focusTrigger}
+              panTrigger={panTrigger}
+              sportOverviewTrigger={sportOverviewTrigger}
+              fullScreenMap={fullScreenMap}
+              onToggleFullScreenMap={() => setFullScreenMap((f) => !f)}
+              onSelectVenue={(id) => {
+                if (fullScreenMap) setFullScreenMap(false);
+                setSelectedVenueId(id);
+                const target = filteredVenues.find((v) => v.id === id);
+                trackEvent('venue_select', {
+                  venueId: id,
+                  sport: target?.sports[0] || activeSport,
+                  isPublicFree: target?.pricingMode === 'free' || target?.categoryType === 'public_free'
+                });
+              }}
+              onChangeRadius={(km) => setSquad((s) => ({ ...s, maxRadiusKm: km }))}
+              onTogglePublicFree={() =>
+                setSquad((s) => {
+                  const next = !s.publicFreeOnly;
+                  trackEvent('filter_change', { publicFreeOnly: next });
+                  return {
+                    ...s,
+                    publicFreeOnly: next,
+                    winterIndoorOnly: next ? false : s.winterIndoorOnly
+                  };
+                })
+              }
+            />
+          </ErrorBoundary>
         </div>
       </main>
 
@@ -521,29 +576,44 @@ export const App: React.FC = () => {
             />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 14 }}>
-              {!bookingModal.venue.officialUrl.includes('openstreetmap.org') ? (
-                <a
-                  href={bookingModal.venue.officialUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="pill-btn"
-                  style={{ textDecoration: 'none' }}
-                >
-                  <ExternalLink size={13} /> {t.visitWebsite}
-                </a>
-              ) : (
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    `${bookingModal.venue.name} ${bookingModal.venue.address}`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="pill-btn"
-                  style={{ textDecoration: 'none' }}
-                >
-                  <ExternalLink size={13} /> {t.googlePhotosBtn}
-                </a>
-              )}
+              {(() => {
+                const safeBookingUrl = sanitizeHttpUrl(bookingModal.venue.officialUrl);
+                return safeBookingUrl && !safeBookingUrl.includes('openstreetmap.org') ? (
+                  <a
+                    href={safeBookingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent('outbound_website_click', {
+                        venueId: bookingModal.venue.id,
+                        sport: bookingModal.venue.sports[0]
+                      })
+                    }
+                    className="pill-btn"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <ExternalLink size={13} /> {t.visitWebsite}
+                  </a>
+                ) : (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${bookingModal.venue.name} ${bookingModal.venue.address}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent('outbound_maps_click', {
+                        venueId: bookingModal.venue.id,
+                        sport: bookingModal.venue.sports[0]
+                      })
+                    }
+                    className="pill-btn"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <ExternalLink size={13} /> {t.googlePhotosBtn}
+                  </a>
+                );
+              })()}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="pill-btn" onClick={() => setBookingModal(null)}>
                   {t.close}
@@ -555,6 +625,10 @@ export const App: React.FC = () => {
                     if (inquiryRef.current && navigator.clipboard) {
                       navigator.clipboard.writeText(inquiryRef.current.value).catch(() => {});
                     }
+                    trackEvent('booking_inquiry_copy', {
+                      venueId: bookingModal.venue.id,
+                      sport: bookingModal.venue.sports[0]
+                    });
                     setCopiedFeedback(true);
                     setTimeout(() => {
                       setCopiedFeedback(false);
@@ -571,14 +645,16 @@ export const App: React.FC = () => {
       )}
 
       {submitModal && (
-        <SubmitVenueModal
-          lang={lang}
-          userOrigin={userOrigin}
-          activeSport={activeSport}
-          targetVenue={submitModal.targetVenue}
-          onClose={() => setSubmitModal(null)}
-          onAddOrUpdateVenue={handleSaveCustomVenue}
-        />
+        <Suspense fallback={null}>
+          <SubmitVenueModal
+            lang={lang}
+            userOrigin={userOrigin}
+            activeSport={activeSport}
+            targetVenue={submitModal.targetVenue}
+            onClose={() => setSubmitModal(null)}
+            onAddOrUpdateVenue={handleSaveCustomVenue}
+          />
+        </Suspense>
       )}
 
       {privacyModalOpen && (
@@ -593,8 +669,8 @@ export const App: React.FC = () => {
             <div style={{ fontSize: 13, color: 'var(--ink-secondary)', display: 'grid', gap: 10, lineHeight: 1.55 }}>
               <p style={{ margin: 0 }}>
                 {lang === 'en'
-                  ? '1. Your location & GPS stay strictly in your browser — we do not log or track your coordinates on any backend server, and we use zero advertising cookies.'
-                  : '1. Twoja lokalizacja GPS i wpisany adres są przetwarzane wyłącznie lokalnie w Twojej przeglądarce. Nie zapisujemy ich na żadnym serwerze ani nie używamy ciasteczek reklamowych.'}
+                  ? '1. Your location & GPS stay strictly in your browser — we do not log or track your coordinates on any backend server, and we use zero cookies (privacy-first Cloudflare analytics measures anonymous visits only).'
+                  : '1. Twoja lokalizacja GPS i wpisany adres są przetwarzane wyłącznie lokalnie w Twojej przeglądarce. Nie zapisujemy ich na żadnym serwerze i nie używamy żadnych ciasteczek (analityka ruchu mierzy wyłącznie anonimowe wyświetlenia bez cookies).'}
               </p>
               <p style={{ margin: 0 }}>
                 {lang === 'en'

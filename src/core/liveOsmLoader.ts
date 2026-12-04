@@ -1,5 +1,6 @@
 import type { SportId, Venue } from './types';
 import { haversineKm } from './geoEngine';
+import { sanitizeHttpUrl } from './security';
 
 const cache = new Map<string, Venue[]>();
 
@@ -269,7 +270,8 @@ export async function fetchLiveOsmVenuesNear(
         chainMatch?.[1] ||
         `https://www.openstreetmap.org/${el.type}/${el.id}`
       ).trim();
-      const website = /^https?:\/\//i.test(rawSite) ? rawSite : `https://${rawSite}`;
+      const website =
+        sanitizeHttpUrl(rawSite) || `https://www.openstreetmap.org/${el.type}/${el.id}`;
       const phone = tags.phone || tags['contact:phone'] || '';
 
       const mode: Venue['pricingMode'] = isPublicFree

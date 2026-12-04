@@ -39,6 +39,26 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['maplibre-gl']
   },
+  build: {
+    chunkSizeWarningLimit: 1100,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              debugName: 'vendors',
+              name(moduleId) {
+                if (moduleId.includes('node_modules/maplibre-gl')) return 'vendor-maplibre';
+                if (moduleId.includes('node_modules/react')) return 'vendor-react';
+                if (moduleId.includes('node_modules/lucide-react')) return 'vendor-icons';
+                return null;
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,

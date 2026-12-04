@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import { escapeHtml } from '../core/security';
 import {
   LocateFixed,
   Plus,
@@ -596,14 +597,14 @@ export const SpatialMap3D: React.FC<Props> = ({
           ? label
           : `${label}${unitSuffix}`;
       const cardTagHtml = cardMiniBadge
-        ? `<span class="spatial-pin-card-tag">${miniCardSvg}<span>${cardMiniBadge}</span></span>`
+        ? `<span class="spatial-pin-card-tag">${miniCardSvg}<span>${escapeHtml(cardMiniBadge)}</span></span>`
         : '';
 
       const prefixIcon = isPublicFree ? miniTreeSvg : `<span class="spatial-pin-dot"></span>`;
 
       el.innerHTML = isSelected
-        ? `${isPublicFree ? miniTreeSvg : ''}<span>${selectedLabelText}</span>${cardTagHtml}<span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
-        : `${prefixIcon}<span>${label}</span>${cardTagHtml}`;
+        ? `${isPublicFree ? miniTreeSvg : ''}<span>${escapeHtml(selectedLabelText)}</span>${cardTagHtml}<span style="opacity:0.86; font-weight:600; font-size:11px;">· ${travel.carMinutes} min</span>`
+        : `${prefixIcon}<span>${escapeHtml(label)}</span>${cardTagHtml}`;
 
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();

@@ -4,6 +4,7 @@ import type { BenefitCardType, LangCode, SportId, UserLocation, Venue } from '..
 import { SPORT_LABELS_EN, UI_TEXT } from '../core/i18n';
 import { SPORT_CATEGORIES } from '../core/venuesData';
 import { searchPolishStreetAutocomplete } from '../core/geoEngine';
+import { sanitizeHttpUrl } from '../core/security';
 
 interface Props {
   lang: LangCode;
@@ -83,13 +84,11 @@ export const SubmitVenueModal: React.FC<Props> = ({
       }
     }
 
-    const cleanUrl = website.trim()
-      ? website.trim().startsWith('http')
-        ? website.trim()
-        : `https://${website.trim()}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          `${name.trim()} ${address.trim()} ${city}`
-        )}`;
+    const cleanUrl =
+      sanitizeHttpUrl(website) ||
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${name.trim()} ${address.trim()} ${city}`
+      )}`;
 
     const newVenue: Venue = {
       ...(targetVenue || {

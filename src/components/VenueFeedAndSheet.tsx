@@ -25,6 +25,8 @@ import {
 } from '../core/cardValidator';
 import { UI_TEXT } from '../core/i18n';
 import { evaluateVenueAvailability, getSportContextualBadge } from '../core/scheduleEngine';
+import { sanitizeHttpUrl } from '../core/security';
+import { trackEvent } from '../core/analytics';
 import { CourtBlueprintMedia, SportCourtPatternSvg } from './SportAtmosphere';
 
 interface FeedProps {
@@ -352,32 +354,47 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                       <span>{t.reserveOrContact}</span>
                     </button>
 
-                    {!venue.officialUrl.includes('openstreetmap.org') ? (
-                      <a
-                        href={venue.officialUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="pill-btn"
-                        style={{ padding: '0 10px', textDecoration: 'none' }}
-                        title={`${t.openWebsite} · ${venue.photoSourceLabel}`}
-                      >
-                        <ExternalLink size={13} />
-                      </a>
-                    ) : (
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                          `${venue.name} ${venue.address}`
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="pill-btn"
-                        style={{ padding: '0 10px', textDecoration: 'none' }}
-                        title={t.googlePhotosBtn}
-                      >
-                        <ExternalLink size={13} />
-                        <span style={{ fontSize: 11 }}>{t.googlePhotosShort}</span>
-                      </a>
-                    )}
+                    {(() => {
+                      const safeOfficialUrl = sanitizeHttpUrl(venue.officialUrl);
+                      return safeOfficialUrl && !safeOfficialUrl.includes('openstreetmap.org') ? (
+                        <a
+                          href={safeOfficialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            trackEvent('outbound_website_click', {
+                              venueId: venue.id,
+                              sport: venue.sports[0]
+                            })
+                          }
+                          className="pill-btn"
+                          style={{ padding: '0 10px', textDecoration: 'none' }}
+                          title={`${t.openWebsite} · ${venue.photoSourceLabel}`}
+                        >
+                          <ExternalLink size={13} />
+                        </a>
+                      ) : (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                            `${venue.name} ${venue.address}`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            trackEvent('outbound_maps_click', {
+                              venueId: venue.id,
+                              sport: venue.sports[0]
+                            })
+                          }
+                          className="pill-btn"
+                          style={{ padding: '0 10px', textDecoration: 'none' }}
+                          title={t.googlePhotosBtn}
+                        >
+                          <ExternalLink size={13} />
+                          <span style={{ fontSize: 11 }}>{t.googlePhotosShort}</span>
+                        </a>
+                      );
+                    })()}
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 11 }}>
@@ -387,7 +404,13 @@ export const VenueFeedList: React.FC<FeedProps> = ({
                           `${venue.name} ${venue.address}`
                         )}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
+                        onClick={() =>
+                          trackEvent('outbound_maps_click', {
+                            venueId: venue.id,
+                            sport: venue.sports[0]
+                          })
+                        }
                         style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'none' }}
                       >
                         {t.googlePhotosBtn} ↗
