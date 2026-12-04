@@ -2,7 +2,6 @@
 
 Repozytorium jest skonfigurowane pod markę **MoveToday.pl** oraz automatyczny deployment:
 - `public/_headers` — nagłówki bezpieczeństwa (HSTS, `Permissions-Policy: geolocation=(self)`, cache PWA),
-- `public/_redirects` — reguły przekierowań,
 - `public/robots.txt` i `public/sitemap.xml` — ustawione pod kanoniczny adres `https://movetoday.pl/`,
 - `index.html` — tagi OpenGraph i Twitter Card dla **MoveToday.pl**,
 - `wrangler.toml` — konfiguracja projektu `movetoday-pl` jako Cloudflare Workers Static Assets (`[assets] directory = "./dist"` i `not_found_handling = "single-page-application"`),
