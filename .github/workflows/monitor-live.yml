@@ -1,0 +1,53 @@
+name: Live Health, Security & Cost Guard (movetoday.pl)
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cost Guard — verify $0 Static Assets configuration
+        run: |
+          if grep -Eq '^\s*(main|run_worker_first)\s*=' wrangler.toml; then
+            echo "::warning::wrangler.toml invokes dynamic Worker runtime (counts toward daily Worker request quota). Review billing impact."
+          fi
+          if ! grep -Eq '^\s*\[assets\]' wrangler.toml; then
+            echo "::error::Missing [assets] section in wrangler.toml!"
+            exit 1
+          fi
+          echo "OK: Static Assets mode active ($0 unlimited static requests)."
+
+      - name: Verify live HTTPS, redirects, SSL and security headers
+        run: |
+          set -euo pipefail
+
+          ROOT_HEADERS=$(curl -fsSI --max-time 15 https://movetoday.pl/)
+          echo "$ROOT_HEADERS"
+
+          echo "$ROOT_HEADERS" | grep -qiE "^content-security-policy:" || { echo "Missing CSP header"; exit 1; }
+          echo "$ROOT_HEADERS" | grep -qiE "^strict-transport-security:" || { echo "Missing HSTS header"; exit 1; }
+          echo "$ROOT_HEADERS" | grep -qiE "^cross-origin-opener-policy:" || { echo "Missing COOP header"; exit 1; }
+
+          curl -fsS --max-time 15 https://movetoday.pl/ | grep -q "MoveToday.pl" || { echo "Unexpected HTML body"; exit 1; }
+
+          HTTP_REDIR=$(curl -sI --max-time 15 http://movetoday.pl/ | tr -d '\r')
+          echo "$HTTP_REDIR" | grep -qi "^HTTP/1.1 301" || { echo "HTTP->HTTPS 301 failed"; exit 1; }
+          echo "$HTTP_REDIR" | grep -qi "^Location: https://movetoday.pl/" || { echo "HTTP->HTTPS target mismatch"; exit 1; }
+
+          WWW_REDIR=$(curl -sI --max-time 15 "https://www.movetoday.pl/?city=Warszawa&sport=padel" | tr -d '\r')
+          echo "$WWW_REDIR" | grep -qi "^HTTP/.* 301" || { echo "WWW->root 301 failed"; exit 1; }
+          echo "$WWW_REDIR" | grep -qi "^location: https://movetoday.pl/?city=Warszawa&sport=padel" || { echo "WWW query string not preserved"; exit 1; }
+
+          curl -fsS --max-time 15 https://movetoday.pl/.well-known/security.txt | grep -q "Canonical: https://movetoday.pl/.well-known/security.txt"
+          curl -fsS --max-time 15 https://movetoday.pl/sitemap.xml | grep -q "https://movetoday.pl/"
+
+          echo "ALL LIVE CHECKS PASSED FOR movetoday.pl"
