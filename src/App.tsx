@@ -27,6 +27,7 @@ import {
 } from './core/scheduleEngine';
 import { trackEvent } from './core/analytics';
 import { parseStoredCustomVenues, sanitizeHttpUrl } from './core/security';
+import { getSeoMetaForSelection } from './core/seoData';
 import { TopOmnibar } from './components/TopOmnibar';
 import { SpatialMap3D } from './components/SpatialMap3D';
 import { VenueFeedList } from './components/VenueFeedAndSheet';
@@ -160,6 +161,21 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const seo = getSeoMetaForSelection(
+      userOrigin.cityName,
+      activeSport,
+      lang,
+      Boolean(squad.publicFreeOnly)
+    );
+    document.title = seo.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', seo.description);
+    const canonEl = document.querySelector('link[rel="canonical"]');
+    if (canonEl) canonEl.setAttribute('href', seo.canonicalUrl);
+  }, [userOrigin.cityName, activeSport, lang, squad.publicFreeOnly]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -688,7 +704,21 @@ export const App: React.FC = () => {
                   : '4. Obiekty dodane przez „+ Dodaj obiekt” zapisują się lokalnie w pamięci Twojej przeglądarki (localStorage).'}
               </p>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 14, fontSize: 12 }}>
+              <a href="./warszawa/" style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}>
+                {lang === 'en' ? 'Cities & Sports Directory' : 'Katalog Miast i Sportów'}
+              </a>
+              <a href="./o-projekcie/" style={{ color: 'var(--ink-secondary)', fontWeight: 600, textDecoration: 'none' }}>
+                {lang === 'en' ? 'About' : 'O projekcie'}
+              </a>
+              <a href="./dla-obiektow/" style={{ color: 'var(--ink-secondary)', fontWeight: 600, textDecoration: 'none' }}>
+                {lang === 'en' ? 'For Venues' : 'Dla obiektów'}
+              </a>
+              <a href="./polityka-prywatnosci/" style={{ color: 'var(--ink-secondary)', fontWeight: 600, textDecoration: 'none' }}>
+                {lang === 'en' ? 'Privacy Policy' : 'Polityka prywatności'}
+              </a>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
               <button type="button" className="pill-btn accent" onClick={() => setPrivacyModalOpen(false)}>
                 {t.close}
               </button>
