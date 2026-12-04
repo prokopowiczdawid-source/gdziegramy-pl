@@ -30,8 +30,8 @@ import { SpatialMap3D } from './components/SpatialMap3D';
 import { VenueFeedList } from './components/VenueFeedAndSheet';
 import { SubmitVenueModal } from './components/SubmitVenueModal';
 
-const CUSTOM_VENUES_STORAGE_KEY = 'spoceni_custom_venues_v1';
-const LEGACY_CUSTOM_VENUES_KEY = 'gdziegramy_custom_venues_v1';
+const CUSTOM_VENUES_STORAGE_KEY = 'movetoday_custom_venues_v1';
+const LEGACY_CUSTOM_VENUES_KEYS = ['spoceni_custom_venues_v1', 'gdziegramy_custom_venues_v1'];
 
 const VALID_SPORT_IDS = new Set<SportId>([
   'all',
@@ -118,7 +118,7 @@ export const App: React.FC = () => {
     try {
       const raw =
         localStorage.getItem(CUSTOM_VENUES_STORAGE_KEY) ||
-        localStorage.getItem(LEGACY_CUSTOM_VENUES_KEY);
+        LEGACY_CUSTOM_VENUES_KEYS.map((k) => localStorage.getItem(k)).find(Boolean);
       return raw ? (JSON.parse(raw) as Venue[]) : [];
     } catch {
       return [];
@@ -588,7 +588,7 @@ export const App: React.FC = () => {
               {lang === 'en' ? 'Privacy & Data Sources' : 'Prywatność, RODO i Źródła Danych'}
             </div>
             <h3 style={{ margin: '6px 0 10px', fontSize: 18 }}>
-              {lang === 'en' ? 'How Spoceni.pl works' : 'Jak działają dane na Spoceni.pl'}
+              {lang === 'en' ? 'How MoveToday.pl works' : 'Jak działają dane na MoveToday.pl'}
             </h3>
             <div style={{ fontSize: 13, color: 'var(--ink-secondary)', display: 'grid', gap: 10, lineHeight: 1.55 }}>
               <p style={{ margin: 0 }}>

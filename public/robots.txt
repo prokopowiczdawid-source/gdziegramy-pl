@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://spoceni.pl/sitemap.xml
+Sitemap: https://movetoday.pl/sitemap.xml

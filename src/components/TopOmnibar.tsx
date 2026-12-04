@@ -192,7 +192,7 @@ export const TopOmnibar: React.FC<Props> = ({
             <SportIcon sport={activeSport === 'all' ? 'kosz' : activeSport} size={19} />
           </div>
           <div>
-            <h1 className="brand-name">Spoceni</h1>
+            <h1 className="brand-name">MoveToday</h1>
           </div>
         </a>
 
