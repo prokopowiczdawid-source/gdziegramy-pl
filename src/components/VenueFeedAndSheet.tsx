@@ -9,7 +9,8 @@ import {
   Ban,
   CreditCard,
   Trash2,
-  Map as MapIcon
+  Map as MapIcon,
+  Sparkles
 } from 'lucide-react';
 import type {
   LangCode,
@@ -29,7 +30,8 @@ import { UI_TEXT } from '../core/i18n';
 import { evaluateVenueAvailability, getSportContextualBadge } from '../core/scheduleEngine';
 import { sanitizeHttpUrl } from '../core/security';
 import { trackEvent } from '../core/analytics';
-import { CourtBlueprintMedia, SportCourtPatternSvg } from './SportAtmosphere';
+import { SportCourtPatternSvg } from './SportAtmosphere';
+import { SportIcon } from './SportIcons';
 
 interface FeedProps {
   lang: LangCode;
@@ -44,6 +46,7 @@ interface FeedProps {
   map3dUnavailable?: boolean;
   mapCollapsed?: boolean;
   onShowMap?: () => void;
+  onShowAllSports?: () => void;
   onShowOutdoor: () => void;
   onResetCardFilter: () => void;
   onSelectVenue: (id: string | null) => void;
@@ -68,6 +71,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
   map3dUnavailable = false,
   mapCollapsed = false,
   onShowMap,
+  onShowAllSports,
   onShowOutdoor,
   onResetCardFilter,
   onSelectVenue,
@@ -100,12 +104,50 @@ export const VenueFeedList: React.FC<FeedProps> = ({
 
   const displayedVenues = venues.slice(0, visibleCount);
   const remainingCount = Math.max(0, venues.length - displayedVenues.length);
+  const activeCityLabel = userOrigin.cityName || 'Warszawa';
 
   return (
     <aside className="feed-pane" aria-label={lang === 'en' ? 'Venues list' : 'Lista obiektów'}>
       {/* Subtle architectural sport court motif watermark in the background */}
       <div className="feed-ambient-watermark" aria-hidden="true">
         <SportCourtPatternSvg sport={activeSport} />
+      </div>
+
+      {/* Tactile sheet header separating list from framed map on mobile */}
+      <div className="feed-sheet-bar">
+        <span className="sheet-drag-pill" aria-hidden="true" />
+        <div className="feed-sheet-meta">
+          <span>
+            {venues.length}{' '}
+            {lang === 'en'
+              ? venues.length === 1
+                ? 'venue'
+                : 'venues'
+              : venues.length === 1
+              ? 'obiekt'
+              : venues.length >= 2 && venues.length <= 4
+              ? 'obiekty'
+              : 'obiektów'}{' '}
+            · {activeCityLabel}
+          </span>
+          {activeSport !== 'all' && onShowAllSports && (
+            <button
+              type="button"
+              onClick={onShowAllSports}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                padding: 0,
+                fontSize: 11.5,
+                fontWeight: 700,
+                color: 'var(--accent)',
+                cursor: 'pointer'
+              }}
+            >
+              {lang === 'en' ? 'Show all sports' : 'Pokaż wszystkie sporty'}
+            </button>
+          )}
+        </div>
       </div>
 
       {mapCollapsed && onShowMap && (
@@ -136,6 +178,11 @@ export const VenueFeedList: React.FC<FeedProps> = ({
         >
           {t.noVenues}
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
+            {activeSport !== 'all' && onShowAllSports && (
+              <button type="button" className="pill-btn accent" onClick={onShowAllSports}>
+                {lang === 'en' ? 'Show all sports nearby' : 'Pokaż wszystkie sporty w okolicy'}
+              </button>
+            )}
             {hiddenByCardCount > 0 && (
               <button type="button" className="pill-btn accent" onClick={onResetCardFilter}>
                 {t.resetCardFilter} ({hiddenByCardCount})
@@ -150,7 +197,7 @@ export const VenueFeedList: React.FC<FeedProps> = ({
         </div>
       )}
 
-      {displayedVenues.map((venue) => {
+      {displayedVenues.map((venue, idx) => {
         const price = evaluateCardPricing(venue, squad, lang);
         const travel = calculateTravel(userOrigin, venue);
         const avail = evaluateVenueAvailability(venue, playDate, lang);
@@ -166,6 +213,30 @@ export const VenueFeedList: React.FC<FeedProps> = ({
           .trim();
 
         const isCustomLocal = venue.id.startsWith('custom-');
+        const hasRealPhoto = Boolean(
+          venue.realPhotoUrl &&
+            !(activeSport !== 'all' && activeSport !== 'basen' && venue.sports[0] === 'basen')
+        );
+        const kickerText = isCustomLocal
+          ? lang === 'en'
+            ? 'Local entry'
+            : 'Wpis lokalny'
+          : contextualBadge;
+
+        const topPickVerdict =
+          idx === 0 && avail.isOpen
+            ? venue.pricingMode === 'free'
+              ? lang === 'en'
+                ? `Top pick today · Closest free spot (${travel.carMinutes} min), open ${avail.hoursLabel}`
+                : `Polecane na dziś · Najbliższe bezpłatne miejsce (${travel.carMinutes} min), ${avail.hoursLabel}`
+              : price.cardBenefitApplied && price.savedByCardsPln > 0
+              ? lang === 'en'
+                ? `Top pick today · Saves ${price.savedByCardsPln} zł with card · ${travel.carMinutes} min away`
+                : `Polecane na dziś · Z kartą oszczędzasz ${price.savedByCardsPln} zł · ${travel.carMinutes} min drogi`
+              : lang === 'en'
+              ? `Top pick today · Closest open venue (${travel.carMinutes} min · ${travel.roadDistanceKm} km)`
+              : `Polecane na dziś · Najbliżej Ciebie (${travel.carMinutes} min · ${travel.roadDistanceKm} km), otwarte`
+            : null;
 
         return (
           <article
@@ -186,49 +257,70 @@ export const VenueFeedList: React.FC<FeedProps> = ({
             onMouseEnter={() => onHoverVenue(venue.id)}
             onMouseLeave={() => onHoverVenue(null)}
           >
-            <div className="venue-media">
-              {venue.realPhotoUrl &&
-              !(
-                activeSport !== 'all' &&
-                activeSport !== 'basen' &&
-                venue.sports[0] === 'basen'
-              ) ? (
+            {hasRealPhoto && venue.realPhotoUrl ? (
+              <div className="venue-media">
                 <img src={venue.realPhotoUrl} alt={venue.name} loading="lazy" />
-              ) : (
-                <CourtBlueprintMedia venue={venue} activeSport={activeSport} />
-              )}
 
-              <div className="media-top-badges">
-                <span className={`frosted-chip ${venue.pricingMode === 'free' ? 'is-public-free' : ''}`}>
-                  {isCustomLocal
-                    ? lang === 'en'
-                      ? 'Local entry'
-                      : 'Wpis lokalny'
-                    : contextualBadge}
-                </span>
-                {venue.googleRating !== null && (
-                  <span
-                    className="frosted-chip"
-                    title={lang === 'en' ? 'Verified Google Maps rating' : 'Zweryfikowana ocena z Google Maps'}
-                  >
-                    <Star size={11} fill="#fbbf24" stroke="#fbbf24" />
-                    {venue.googleRating.toFixed(1)}
-                    <span style={{ opacity: 0.72, fontWeight: 500 }}>
-                      ({venue.googleReviewsCount?.toLocaleString(lang === 'en' ? 'en-US' : 'pl-PL')})
-                    </span>
+                <div className="media-top-badges">
+                  <span className={`frosted-chip ${venue.pricingMode === 'free' ? 'is-public-free' : ''}`}>
+                    {kickerText}
                   </span>
-                )}
-              </div>
+                  {venue.googleRating !== null && (
+                    <span
+                      className="frosted-chip"
+                      title={lang === 'en' ? 'Verified Google Maps rating' : 'Zweryfikowana ocena z Google Maps'}
+                    >
+                      <Star size={11} fill="#fbbf24" stroke="#fbbf24" />
+                      {venue.googleRating.toFixed(1)}
+                      <span style={{ opacity: 0.72, fontWeight: 500 }}>
+                        ({venue.googleReviewsCount?.toLocaleString(lang === 'en' ? 'en-US' : 'pl-PL')})
+                      </span>
+                    </span>
+                  )}
+                </div>
 
-              <div className="media-distance-pill mono">
-                <Car size={12} />
-                <span>
-                  {travel.carMinutes} min · {travel.roadDistanceKm} km
-                </span>
+                <div className="media-distance-pill mono">
+                  <Car size={12} />
+                  <span>
+                    {travel.carMinutes} min · {travel.roadDistanceKm} km
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="venue-compact-header">
+                <div className="venue-compact-left">
+                  <span
+                    className={`venue-compact-emblem ${
+                      venue.pricingMode === 'free' ? 'is-free' : ''
+                    }`}
+                  >
+                    <SportIcon sport={venue.sports[0] || activeSport} size={17} />
+                  </span>
+                  <span className="venue-compact-kicker">{kickerText}</span>
+                </div>
+                <div className="venue-compact-right">
+                  {venue.googleRating !== null && (
+                    <span className="compact-rating-pill mono">
+                      <Star size={10} fill="#eab308" stroke="#eab308" />
+                      {venue.googleRating.toFixed(1)}
+                    </span>
+                  )}
+                  <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Car size={11} />
+                    {travel.carMinutes} min · {travel.roadDistanceKm} km
+                  </span>
+                </div>
+              </div>
+            )}
 
             <div className="venue-body">
+              {topPickVerdict && (
+                <div className="ai-verdict-strip">
+                  <Sparkles size={13} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 1 }} />
+                  <span>{topPickVerdict}</span>
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0 }}>
                   <h2 className="venue-title">{venue.name}</h2>

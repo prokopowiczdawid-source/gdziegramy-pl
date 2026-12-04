@@ -72,15 +72,19 @@ function readInitialQueryParams(): {
   publicOnly: boolean;
 } {
   if (typeof window === 'undefined') {
-    return { lang: 'pl', sport: 'all', origin: PRESET_STREETS[1], publicOnly: false };
+    return { lang: 'pl', sport: 'padel', origin: PRESET_STREETS[1], publicOnly: false };
   }
   const params = new URLSearchParams(window.location.search);
   const langParam = params.get('lang') === 'en' ? 'en' : 'pl';
+  const rawCity = params.get('city') || params.get('miasto') || '';
   const rawSport = (params.get('sport') || '').toLowerCase() as SportId;
-  const sport: SportId = VALID_SPORT_IDS.has(rawSport) ? rawSport : 'all';
+  const sport: SportId = VALID_SPORT_IDS.has(rawSport)
+    ? rawSport
+    : rawCity
+    ? 'all'
+    : 'padel';
   const publicOnly = params.get('public') === '1' || params.get('publiczne') === '1';
 
-  const rawCity = params.get('city') || params.get('miasto') || '';
   let origin = PRESET_STREETS[1];
   if (rawCity) {
     const targetNorm = normCityToken(rawCity);
@@ -166,18 +170,28 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const isDefaultLanding =
+      activeSport === 'padel' &&
+      (!userOrigin.cityName || userOrigin.cityName === 'Warszawa') &&
+      userOrigin.source !== 'city' &&
+      !squad.publicFreeOnly &&
+      lang === 'pl';
     const seo = getSeoMetaForSelection(
       userOrigin.cityName,
       activeSport,
       lang,
       Boolean(squad.publicFreeOnly)
     );
-    document.title = seo.title;
+    document.title = isDefaultLanding
+      ? 'MoveToday.pl — Przestrzenna Mapa 3D Obiektów Sportowych w Polsce'
+      : seo.title;
     const descEl = document.querySelector('meta[name="description"]');
     if (descEl) descEl.setAttribute('content', seo.description);
     const canonEl = document.querySelector('link[rel="canonical"]');
-    if (canonEl) canonEl.setAttribute('href', seo.canonicalUrl);
-  }, [userOrigin.cityName, activeSport, lang, squad.publicFreeOnly]);
+    if (canonEl) {
+      canonEl.setAttribute('href', isDefaultLanding ? 'https://movetoday.pl/' : seo.canonicalUrl);
+    }
+  }, [userOrigin.cityName, userOrigin.source, activeSport, lang, squad.publicFreeOnly]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -187,7 +201,7 @@ export const App: React.FC = () => {
     } else if (userOrigin.source === 'city' && userOrigin.cityName === 'Warszawa') {
       params.set('city', 'Warszawa');
     }
-    if (activeSport !== 'all') params.set('sport', activeSport);
+    if (activeSport !== 'padel') params.set('sport', activeSport);
     if (squad.publicFreeOnly) params.set('public', '1');
     if (lang === 'en') params.set('lang', 'en');
     const qs = params.toString();
@@ -420,6 +434,14 @@ export const App: React.FC = () => {
           trackEvent('city_switch', { city: loc.cityName || loc.source });
           setSelectedVenueId(null);
           setUserOrigin(loc);
+          if (activeSport !== 'all') {
+            const hasMatches = allCombinedVenues.some(
+              (v) => v.sports.includes(activeSport) && calculateTravel(loc, v).distanceKm <= effectiveMaxKm
+            );
+            if (!hasMatches) {
+              setActiveSport('all');
+            }
+          }
         }}
         playDate={playDate}
         onChangePlayDate={setPlayDate}
@@ -454,6 +476,7 @@ export const App: React.FC = () => {
             map3dUnavailable={map3dUnavailable}
             mapCollapsed={mapCollapsed}
             onShowMap={() => setMapCollapsed(false)}
+            onShowAllSports={() => handleSelectSport('all')}
             onShowOutdoor={() => setSquad((s) => ({ ...s, winterIndoorOnly: false }))}
             onResetCardFilter={() => setSquad((s) => ({ ...s, onlyCardAccepted: false }))}
             onSelectVenue={handleSelectVenueFromFeed}
