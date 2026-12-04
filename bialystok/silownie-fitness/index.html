@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Siłownie i Fitness w Białymstoku — 24 Obiektów, Cennik i MultiSport | MoveToday.pl</title>
+    <meta name="description" content="Sprawdź siłownie całodobowe, kluby sieciowe (Zdrofit, CityFit, Well Fitness), boxy CrossFit i cenniki kart w Białymstoku. 24 miejsc na mapie MoveToday.pl (3 bezpłatnych 0 zł)." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://movetoday.pl/bialystok/silownie-fitness/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:site_name" content="MoveToday.pl" />
+    <meta property="og:url" content="https://movetoday.pl/bialystok/silownie-fitness/" />
+    <meta property="og:title" content="Siłownie i Fitness w Białymstoku — 24 Obiektów, Cennik i MultiSport | MoveToday.pl" />
+    <meta property="og:description" content="Sprawdź siłownie całodobowe, kluby sieciowe (Zdrofit, CityFit, Well Fitness), boxy CrossFit i cenniki kart w Białymstoku. 24 miejsc na mapie MoveToday.pl (3 bezpłatnych 0 zł)." />
+    <meta property="og:image" content="https://movetoday.pl/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Siłownie i Fitness w Białymstoku — 24 Obiektów, Cennik i MultiSport | MoveToday.pl" />
+    <meta name="twitter:description" content="Sprawdź siłownie całodobowe, kluby sieciowe (Zdrofit, CityFit, Well Fitness), boxy CrossFit i cenniki kart w Białymstoku. 24 miejsc na mapie MoveToday.pl (3 bezpłatnych 0 zł)." />
+    <meta name="twitter:image" content="https://movetoday.pl/icon-512.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #ea580c;
+      --accent-dark: #c2410c;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 18px 56px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+      font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 999px; background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.16);
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+    .nav-links a { text-decoration: none; font-weight: 600; }
+    .nav-links a:hover { color: var(--accent); }
+    .crumbs { margin: 16px 0 10px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; }
+    .crumbs a { text-decoration: none; color: var(--muted); }
+    .crumbs a:hover { color: var(--accent); text-decoration: underline; }
+    .hero {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 24px; margin: 12px 0 22px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.18; letter-spacing: -0.02em; }
+    .lead { margin: 0 0 16px; color: var(--muted); font-size: 15px; max-width: 78ch; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .stat-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: #f1f5f9; border: 1px solid var(--line);
+    }
+    .stat-pill.green { background: var(--green-bg); color: var(--green); border-color: #bbf7d0; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px;
+      font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid var(--line); background: #fff;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-dark); }
+    h2 { font-size: 20px; margin: 26px 0 12px; letter-spacing: -0.01em; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .card.is-free { border-color: #86efac; background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%); }
+    .card-title { margin: 0; font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+    .card-meta { font-size: 12.5px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; font-weight: 700; }
+    .badge { padding: 3px 8px; border-radius: 8px; background: #f1f5f9; color: #334155; }
+    .badge.free { background: #dcfce7; color: var(--green); }
+    .badge.card-ok { background: #eff6ff; color: #1d4ed8; }
+    .card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 10px; border-top: 1px solid #f1f5f9; font-size: 12.5px;
+    }
+    .card-link { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .card-link:hover { text-decoration: underline; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 7px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--line);
+      font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.active { background: #fff7ed; border-color: var(--accent); color: var(--accent-dark); }
+    footer {
+      margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+      font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap;
+      justify-content: space-between; gap: 12px;
+    }
+  </style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"MoveToday.pl","item":"https://movetoday.pl/"},{"@type":"ListItem","position":2,"name":"Białystok","item":"https://movetoday.pl/bialystok/"},{"@type":"ListItem","position":3,"name":"Siłownie i Fitness","item":"https://movetoday.pl/bialystok/silownie-fitness/"}]},{"@type":"ItemList","name":"Siłownie i Fitness w Białymstoku","numberOfItems":24,"itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"SportsActivityLocation","name":"Hala sportowa VI Liceum Ogólnokształcącego","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.1345,"longitude":23.16657},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/way/177201210"}},{"@type":"ListItem","position":2,"item":{"@type":"SportsActivityLocation","name":"Calypso","address":"ul. Jurowiecka 1, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.13665,"longitude":23.16294},"priceRange":"Wg cennika","url":"https://www.calypso.com.pl/"}},{"@type":"ListItem","position":3,"item":{"@type":"SportsActivityLocation","name":"Maniac Gym","address":"ul. Warszawska 79A, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12843,"longitude":23.18229},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/way/286986464"}},{"@type":"ListItem","position":4,"item":{"@type":"SportsActivityLocation","name":"Siłownia pod chmurką","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12373,"longitude":23.17309},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/3971336318"}},{"@type":"ListItem","position":5,"item":{"@type":"SportsActivityLocation","name":"Fitness Klub Multifit","address":"ul. Adama Mickiewicza 44, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12259,"longitude":23.1726},"priceRange":"Wg cennika","url":"https://www.multifit.com.pl/"}},{"@type":"ListItem","position":6,"item":{"@type":"SportsActivityLocation","name":"Ośrodek Kulturystyki TKKF \"Zachęta\"","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12367,"longitude":23.17444},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/way/712623275"}},{"@type":"ListItem","position":7,"item":{"@type":"SportsActivityLocation","name":"GymPark","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.13077,"longitude":23.1867},"priceRange":"0 PLN","url":"https://www.openstreetmap.org/node/2291285774"}},{"@type":"ListItem","position":8,"item":{"@type":"SportsActivityLocation","name":"Fitness Max","address":"ul. Bitwy Białostockiej 2, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14552,"longitude":23.16077},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/9527892956"}},{"@type":"ListItem","position":9,"item":{"@type":"SportsActivityLocation","name":"Viking Fight Club","address":"ul. Generała Józefa Bema 6, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12589,"longitude":23.14706},"priceRange":"Wg cennika","url":"https://vikingfightclub.pl/"}},{"@type":"ListItem","position":10,"item":{"@type":"SportsActivityLocation","name":"Colosseum","address":"ul. Mikołaja Kopernika, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12149,"longitude":23.14385},"priceRange":"Wg cennika","url":"https://colosseum.bialystok.pl/"}},{"@type":"ListItem","position":11,"item":{"@type":"SportsActivityLocation","name":"Magic Gym fitness","address":"ul. Aleja Tysiąclecia Państwa Polskiego 8B, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.15043,"longitude":23.15701},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/3270540864"}},{"@type":"ListItem","position":12,"item":{"@type":"SportsActivityLocation","name":"Crossfit","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14103,"longitude":23.19693},"priceRange":"0 PLN","url":"https://www.openstreetmap.org/node/4471055332"}},{"@type":"ListItem","position":13,"item":{"@type":"SportsActivityLocation","name":"Kadryl Studio Tańca","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14359,"longitude":23.19578},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/11963218991"}},{"@type":"ListItem","position":14,"item":{"@type":"SportsActivityLocation","name":"Atleta Białystok","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14287,"longitude":23.13879},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/13841180770"}},{"@type":"ListItem","position":15,"item":{"@type":"SportsActivityLocation","name":"STARS Gym & Fitness","address":"ul. Zwycięstwa 8, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.13581,"longitude":23.13334},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/13831798672"}},{"@type":"ListItem","position":16,"item":{"@type":"SportsActivityLocation","name":"Pan&Pani Fit","address":"ul. Antoniukowska 56, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14492,"longitude":23.13194},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/3041067388"}},{"@type":"ListItem","position":17,"item":{"@type":"SportsActivityLocation","name":"Hokus- Studio Tańca Sportowego","address":"ul. Władysława Reymonta 1A, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12965,"longitude":23.12645},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/9373206829"}},{"@type":"ListItem","position":18,"item":{"@type":"SportsActivityLocation","name":"Wgoda Fitness Club","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14792,"longitude":23.20839},"priceRange":"Wg cennika","url":"https://wygoda-fitness.pl/"}},{"@type":"ListItem","position":19,"item":{"@type":"SportsActivityLocation","name":"Pan&Pani Fit","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.10838,"longitude":23.13158},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/node/7036733880"}},{"@type":"ListItem","position":20,"item":{"@type":"SportsActivityLocation","name":"STUDIO Dream Body EMS","address":"ul. 42 Pułku Piechoty 72G/U3, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14096,"longitude":23.22669},"priceRange":"Wg cennika","url":"https://dreambody.studio/nasze-studia/sudio-dream-body-ems-bialystok-wygoda.html"}},{"@type":"ListItem","position":21,"item":{"@type":"SportsActivityLocation","name":"Siłownia pod chmurką","address":"Białystok, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12935,"longitude":23.10591},"priceRange":"0 PLN","url":"https://www.openstreetmap.org/node/4214362952"}},{"@type":"ListItem","position":22,"item":{"@type":"SportsActivityLocation","name":"S4 Fitness Club","address":"ul. Wrocławska 51B, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.12605,"longitude":23.09636},"priceRange":"Wg cennika","url":"https://www.openstreetmap.org/way/384546277"}},{"@type":"ListItem","position":23,"item":{"@type":"SportsActivityLocation","name":"Body Progress - Studio treningu personalnego","address":"ul. Elewatorska 31, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.14405,"longitude":23.06992},"priceRange":"Wg cennika","url":"https://bodyprogress.pl/"}},{"@type":"ListItem","position":24,"item":{"@type":"SportsActivityLocation","name":"Mr Gym","address":"ul. Polna 30, Białystok","geo":{"@type":"GeoCoordinates","latitude":53.2055,"longitude":23.20165},"priceRange":"Wg cennika","url":"http://mrgym.pl/"}}]}]}</script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <a class="brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>MoveToday.pl</span>
+        </a>
+        <nav class="nav-links" aria-label="Nawigacja główna">
+          <a href="/">Mapa 3D</a>
+          <a href="/warszawa/">Warszawa</a>
+          <a href="/krakow/">Kraków</a>
+          <a href="/wroclaw/">Wrocław</a>
+          <a href="/dla-obiektow/">Dla obiektów</a>
+          <a href="/o-projekcie/">O projekcie</a>
+        </nav>
+      </header>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Polska</a><span aria-hidden="true">/</span><a href="/bialystok/">Białystok</a><span aria-hidden="true">/</span><span>Siłownie i Fitness</span>
+      </nav>
+      
+            <section class="hero">
+              <h1>Siłownie 24/7, kluby fitness i CrossFit w Białymstoku</h1>
+              <p class="lead">Sprawdź siłownie całodobowe, kluby sieciowe (Zdrofit, CityFit, Well Fitness), boxy CrossFit i cenniki kart w Białymstoku. 24 miejsc na mapie MoveToday.pl (3 bezpłatnych 0 zł). Zobacz najbliższe obiekty, godziny otwarcia oraz wsparcie kart MultiSport, Medicover Sport, FitProfit i PZU Sport.</p>
+              <div class="stats">
+                <span class="stat-pill">24 obiektów na mapie</span>
+                <span class="stat-pill green">3 miejsc publicznych · 0 zł</span>
+              </div>
+              <div class="cta-row">
+                <a class="btn primary" href="/?city=Bia%C5%82ystok&sport=fitness">Otwórz na mapie 3D →</a>
+                <a class="btn" href="/bialystok/">Wszystkie sporty w Białymstoku</a>
+              </div>
+            </section>
+            <h2>Lista obiektów — Siłownie i Fitness (Białystok)</h2>
+            <div class="grid">
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Hala sportowa VI Liceum Ogólnokształcącego</h3>
+                  <div class="card-meta">Białystok, Białystok · 0.3 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Hala Szkolna / OSiR · Wynajem</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/way/177201210" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Calypso</h3>
+                  <div class="card-meta">ul. Jurowiecka 1, Białystok · 0.6 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.calypso.com.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Maniac Gym</h3>
+                  <div class="card-meta">ul. Warszawska 79A, Białystok · 1.0 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/way/286986464" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Siłownia pod chmurką</h3>
+                  <div class="card-meta">Białystok, Białystok · 1.0 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/3971336318" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Fitness Klub Multifit</h3>
+                  <div class="card-meta">ul. Adama Mickiewicza 44, Białystok · 1.1 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.multifit.com.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Ośrodek Kulturystyki TKKF &quot;Zachęta&quot;</h3>
+                  <div class="card-meta">Białystok, Białystok · 1.1 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/way/712623275" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card is-free">
+                <div>
+                  <h3 class="card-title">GymPark</h3>
+                  <div class="card-meta">Białystok, Białystok · 1.2 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge free">Publiczne · 0 zł</span>
+                  
+                  <span class="badge">Siłownia pod chmurką · 0 zł</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/2291285774" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Fitness Max</h3>
+                  <div class="card-meta">ul. Bitwy Białostockiej 2, Białystok · 1.5 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/9527892956" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Viking Fight Club</h3>
+                  <div class="card-meta">ul. Generała Józefa Bema 6, Białystok · 1.6 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://vikingfightclub.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Colosseum</h3>
+                  <div class="card-meta">ul. Mikołaja Kopernika, Białystok · 2.1 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://colosseum.bialystok.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Magic Gym fitness</h3>
+                  <div class="card-meta">ul. Aleja Tysiąclecia Państwa Polskiego 8B, Białystok · 2.1 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/3270540864" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card is-free">
+                <div>
+                  <h3 class="card-title">Crossfit</h3>
+                  <div class="card-meta">Białystok, Białystok · 2.1 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge free">Publiczne · 0 zł</span>
+                  
+                  <span class="badge">Siłownia pod chmurką · 0 zł</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/4471055332" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Kadryl Studio Tańca</h3>
+                  <div class="card-meta">Białystok, Białystok · 2.2 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/11963218991" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Atleta Białystok</h3>
+                  <div class="card-meta">Białystok, Białystok · 2.3 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/13841180770" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">STARS Gym &amp; Fitness</h3>
+                  <div class="card-meta">ul. Zwycięstwa 8, Białystok · 2.4 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/13831798672" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Pan&amp;Pani Fit</h3>
+                  <div class="card-meta">ul. Antoniukowska 56, Białystok · 2.8 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/3041067388" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Hokus- Studio Tańca Sportowego</h3>
+                  <div class="card-meta">ul. Władysława Reymonta 1A, Białystok · 2.8 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/9373206829" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Wgoda Fitness Club</h3>
+                  <div class="card-meta">Białystok, Białystok · 3.1 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://wygoda-fitness.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Pan&amp;Pani Fit</h3>
+                  <div class="card-meta">Białystok, Białystok · 3.7 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/7036733880" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">STUDIO Dream Body EMS</h3>
+                  <div class="card-meta">ul. 42 Pułku Piechoty 72G/U3, Białystok · 4.0 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://dreambody.studio/nasze-studia/sudio-dream-body-ems-bialystok-wygoda.html" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card is-free">
+                <div>
+                  <h3 class="card-title">Siłownia pod chmurką</h3>
+                  <div class="card-meta">Białystok, Białystok · 4.2 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge free">Publiczne · 0 zł</span>
+                  
+                  <span class="badge">Siłownia pod chmurką · 0 zł</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/node/4214362952" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">S4 Fitness Club</h3>
+                  <div class="card-meta">ul. Wrocławska 51B, Białystok · 4.9 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://www.openstreetmap.org/way/384546277" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Body Progress - Studio treningu personalnego</h3>
+                  <div class="card-meta">ul. Elewatorska 31, Białystok · 6.7 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="https://bodyprogress.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article>
+              <article class="card ">
+                <div>
+                  <h3 class="card-title">Mr Gym</h3>
+                  <div class="card-meta">ul. Polna 30, Białystok · 8.4 km od centrum</div>
+                </div>
+                <div class="badges">
+                  <span class="badge">Wg cennika obiektu</span>
+                  
+                  <span class="badge">Obiekt kryty · Wejście / Grafik</span>
+                </div>
+                <div class="card-foot">
+                  <a class="card-link" href="/?city=Bia%C5%82ystok&sport=fitness">Pokaż na mapie 3D →</a>
+                  <a class="card-link" href="http://mrgym.pl/" target="_blank" rel="noopener noreferrer">Cennik / info ↗</a>
+                </div>
+              </article></div>
+            <h2>Pozostałe sporty w Białymstoku</h2>
+            <div class="chip-grid"><a class="chip " href="/bialystok/koszykowka/">Koszykówka</a><a class="chip " href="/bialystok/padel/">Padel</a><a class="chip " href="/bialystok/pilka-nozna/">Piłka nożna</a><a class="chip " href="/bialystok/siatkowka/">Siatkówka</a><a class="chip " href="/bialystok/tenis-squash-badminton/">Tenis i Squash</a><a class="chip " href="/bialystok/boks-sztuki-walki/">Boks i Walki</a><a class="chip active" href="/bialystok/silownie-fitness/">Siłownie i Fitness</a><a class="chip " href="/bialystok/wspinaczka-bouldering/">Wspinaczka</a><a class="chip " href="/bialystok/baseny-plywalnie/">Baseny</a><a class="chip " href="/bialystok/kalistenika-bieznie/">Kalistenika i Bieżnie</a><a class="chip " href="/bialystok/lodowiska-sporty-zimowe/">Lodowiska</a></div>
+          
+      <footer>
+        <span>© 2026 MoveToday.pl — Przestrzenna Mapa 3D Obiektów Sportowych w Polsce</span>
+        <div class="nav-links">
+          <a href="/o-projekcie/">O projekcie</a>
+          <a href="/dla-obiektow/">Dla obiektów</a>
+          <a href="/polityka-prywatnosci/">Prywatność i RODO</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

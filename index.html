@@ -21,14 +21,17 @@
       property="og:description"
       content="Wszystkie siłownie, hale, korty padlowe, baseny i bezpłatne miejsca publiczne w Twojej okolicy. Porównaj ceny z kartą sportową i bez karty."
     />
-    <meta property="og:image" content="./icon-512.png" />
+    <meta property="og:image" content="https://movetoday.pl/icon-512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="MoveToday.pl — Przestrzenna Mapa 3D Obiektów Sportowych w Polsce" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="MoveToday.pl — Mapa 3D Obiektów Sportowych w Polsce" />
     <meta
       name="twitter:description"
       content="Znajdź boisko, kort, siłownię lub publiczne miejsce bez opłat blisko Twojej ulicy."
     />
-    <meta name="twitter:image" content="./icon-512.png" />
+    <meta name="twitter:image" content="https://movetoday.pl/icon-512.png" />
     <meta name="theme-color" content="#ea580c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -42,7 +45,41 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="./assets/index-CwEmAbDK.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "MoveToday.pl",
+            "url": "https://movetoday.pl/",
+            "inLanguage": ["pl-PL", "en-US"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://movetoday.pl/?city={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "MoveToday.pl — Mapa 3D Obiektów Sportowych w Polsce",
+            "url": "https://movetoday.pl/",
+            "applicationCategory": "SportsApplication",
+            "operatingSystem": "Web",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "PLN"
+            },
+            "areaServed": {
+              "@type": "Country",
+              "name": "Poland"
+            }
+          }
+        ]
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-CNTTx0I8.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-Dl_DZoUm.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-icons-1VSDJG3z.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-react-BIIssjrt.js">
